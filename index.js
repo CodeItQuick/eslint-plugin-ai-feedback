@@ -103,6 +103,12 @@ plugin.configs = {
         plugins: { 'ai-feedback': plugin },
         rules: { ...writingTestsRules, 'ai-feedback/writing-tests/no-own-module-mock': 'warn', 'ai-feedback/writing-tests/no-reassigned-let-in-test': 'warn' },
     },
+    /** Dense code in any source file. It has no `files`, so it applies to every file that the user's config lints. */
+    'code-density': {
+        name: 'ai-feedback/code-density',
+        plugins: { 'ai-feedback': plugin },
+        rules: { 'ai-feedback/max-expression-depth': 'warn', 'ai-feedback/no-chained-array-method': 'warn' },
+    },
 };
 
 export default plugin;
