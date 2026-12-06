@@ -65,14 +65,14 @@ The `writing-tests` rules, plus the validator's `--info` lines as warnings:
 
 ### `max-expression-depth`
 
-Reports a statement that nests calls, `new`, functions and ternaries more than `max` levels deep. The default `max` is 5.
+Reports a statement that nests calls, `new`, functions and ternaries more than `max` levels deep. The default `max` is 2. At 2, an arrow whose body is a call is the limit.
 
 - An object or array literal adds a level only if it holds a call or a function. A plain data literal does not count.
 - Each link of a chain adds a level. Thus `a.map(f).filter(g).join()` has depth 3.
 - A block body starts the count again at zero. A callback with a block body therefore splits the depth.
 
 ```js
-export default [{ plugins: { 'ai-feedback': aiFeedback }, rules: { 'ai-feedback/max-expression-depth': ['warn', { max: 5 }] } }];
+export default [{ plugins: { 'ai-feedback': aiFeedback }, rules: { 'ai-feedback/max-expression-depth': 'warn' } }];
 ```
 
 ## Cross-file rules
