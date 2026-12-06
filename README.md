@@ -61,12 +61,13 @@ The `writing-tests` rules, plus the validator's `--info` lines as warnings:
 | `no-own-module-mock` | `vi.mock('./…')` or `jest.mock('@/…')` of a module of the project |
 | `no-reassigned-let-in-test` | a `let` that a test declares and then reassigns |
 
-### `code-density`
+### `readability`
 
-Reports dense code in any source file. Both rules are `warn`. The config has no `files` glob, so it applies to every file that your config lints.
+Reports dense code in any source file. Both rules are `warn`.
+Each rule ID has the `readability/` prefix, for example `ai-feedback/readability/max-expression-depth`. The config has no `files` glob, so it applies to every file that your config lints.
 
 ```js
-export default [aiFeedback.configs['code-density']];
+export default [aiFeedback.configs.readability];
 ```
 
 The test file of each rule holds before and after pairs from a real codebase.
