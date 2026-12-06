@@ -1,0 +1,44 @@
+/**
+ * Three dense expressions in one measured codebase had a depth of 6 or 7.
+ * A limit of 5 reports all three.
+ */
+const DEFAULT_MAX = 5;
+
+/** Each of these adds one level. */
+const COUNTED = new Set(['CallExpression', 'NewExpression', 'ArrowFunctionExpression', 'FunctionExpression', 'ConditionalExpression']);
+
+/** A literal adds a level only if it holds a counted node. A plain data literal is not dense. */
+const LITERALS = new Set(['ObjectExpression', 'ArrayExpression']);
+
+/** The depth stops at a statement. So a callback with a block body starts again at zero. */
+const isBoundary = node => /(?:Statement|Declaration)$/.test(node.type) || node.type === 'PropertyDefinition' || node.type === 'Program';
+
+export default {
+    meta: {
+        type: 'suggestion',
+        docs: { description: 'Report a statement that nests calls, functions and ternaries too deep' },
+        messages: {
+            deep: 'This statement nests {{depth}} calls, functions, ternaries and literals inside each other, over {{max}}. '
+                + 'Extract an inner call or callback to a const with a name. Or give a callback a block body and split it into statements.',
+        },
+        schema: [{ type: 'object', properties: { max: { type: 'integer', minimum: 1 } }, additionalProperties: false }],
+    },
+    create(context) {
+        const max = context.options[0]?.max ?? DEFAULT_MAX;
+        /** The deepest depth among the children of a node, set when each child exits. */
+        const deepestChild = new WeakMap();
+        return {
+            '*:exit'(node) {
+                const below = deepestChild.get(node) ?? 0;
+                if (isBoundary(node)) {
+                    if (below > max) context.report({ node, messageId: 'deep', data: { depth: below, max } });
+                    return;
+                }
+                const isCounted = COUNTED.has(node.type) || (LITERALS.has(node.type) && below > 0);
+                // The callee counts too, so each link of a chain `a().b().c()` adds a level.
+                const depth = below + (isCounted ? 1 : 0);
+                if (depth > (deepestChild.get(node.parent) ?? 0)) deepestChild.set(node.parent, depth);
+            },
+        };
+    },
+};
