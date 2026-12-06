@@ -1,8 +1,8 @@
 /**
- * At 2, an arrow whose body is a call is the limit. A deeper callback must
- * get a name, or a block body.
+ * At 3, `xs.filter(x => !ys.includes(x))` is the limit. A deeper callback must
+ * get a name, or a block body. At 2, the agent had to name every predicate.
  */
-const DEFAULT_MAX = 2;
+const DEFAULT_MAX = 3;
 
 /** Each of these adds one level. */
 const COUNTED = new Set(['CallExpression', 'NewExpression', 'ArrowFunctionExpression', 'FunctionExpression', 'ConditionalExpression']);
