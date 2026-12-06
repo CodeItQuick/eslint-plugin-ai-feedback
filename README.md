@@ -65,14 +65,27 @@ The `writing-tests` rules, plus the validator's `--info` lines as warnings:
 
 ### `max-expression-depth`
 
-Reports a statement that nests calls, `new`, functions and ternaries more than `max` levels deep. The default `max` is 2. At 2, an arrow whose body is a call is the limit.
+Reports a statement that nests calls, `new`, functions and ternaries more than `max` levels deep. The default `max` is 3. At 3, `keys.filter(key => !known.includes(key))` is the limit.
 
 - An object or array literal adds a level only if it holds a call or a function. A plain data literal does not count.
 - Each link of a chain adds a level. Thus `a.map(f).filter(g).join()` has depth 3.
 - A block body starts the count again at zero. A callback with a block body therefore splits the depth.
 
+### `no-chained-array-method`
+
+Reports an array method that is called on the result of another array method, such as `rows.filter(isOpen).map(toLine)`. The message tells the agent to put each result in a `const` with a name.
+
+- The rule finds array methods by name, because ESLint has no types. A string method with the same name, such as `slice`, also counts.
+- `keys`, `values` and `entries` do not count, so `Object.entries(x).map(f)` passes.
+- A call inside a callback is not a chain. Thus `keys.filter(key => !known.includes(key))` passes.
+
+The test file of each rule holds before and after pairs from a real codebase.
+
 ```js
-export default [{ plugins: { 'ai-feedback': aiFeedback }, rules: { 'ai-feedback/max-expression-depth': 'warn' } }];
+export default [{
+    plugins: { 'ai-feedback': aiFeedback },
+    rules: { 'ai-feedback/max-expression-depth': 'warn', 'ai-feedback/no-chained-array-method': 'warn' },
+}];
 ```
 
 ## Cross-file rules
