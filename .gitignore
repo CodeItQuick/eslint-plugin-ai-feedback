@@ -1,1 +1,8 @@
 node_modules/
+/.idea/.gitignore
+/.memsearch/
+/.idea/encodings.xml
+/.idea/eslint-plugin-ai-feedback.iml
+/.idea/modules.xml
+/.idea/inspectionProfiles/Project_Default.xml
+/.idea/vcs.xml
