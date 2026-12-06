@@ -61,6 +61,20 @@ The `writing-tests` rules, plus the validator's `--info` lines as warnings:
 | `no-own-module-mock` | `vi.mock('./…')` or `jest.mock('@/…')` of a module of the project |
 | `no-reassigned-let-in-test` | a `let` that a test declares and then reassigns |
 
+## Rules outside a config
+
+### `max-expression-depth`
+
+Reports a statement that nests calls, `new`, functions and ternaries more than `max` levels deep. The default `max` is 5.
+
+- An object or array literal adds a level only if it holds a call or a function. A plain data literal does not count.
+- Each link of a chain adds a level. Thus `a.map(f).filter(g).join()` has depth 3.
+- A block body starts the count again at zero. A callback with a block body therefore splits the depth.
+
+```js
+export default [{ plugins: { 'ai-feedback': aiFeedback }, rules: { 'ai-feedback/max-expression-depth': ['warn', { max: 5 }] } }];
+```
+
 ## Cross-file rules
 
 `no-copied-helper`, `no-same-name-helper` and `no-unrestored-fake` read files other than the one that ESLint lints.
