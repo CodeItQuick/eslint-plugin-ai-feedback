@@ -181,7 +181,7 @@ const trivia = [
     },
 ];
 
-new RuleTester().run('max-expression-depth', plugin.rules['max-expression-depth'], {
+new RuleTester().run('max-expression-depth', plugin.rules['readability/max-expression-depth'], {
     valid: [
         ...trivia.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
         // A data literal without a call has no depth.

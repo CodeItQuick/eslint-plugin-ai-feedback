@@ -29,8 +29,8 @@ import requireAssertion from './rules/require-assertion.js';
 const plugin = {
     meta: { name: 'eslint-plugin-ai-feedback', version: '0.1.0' },
     rules: {
-        'max-expression-depth': maxExpressionDepth,
-        'no-chained-array-method': noChainedArrayMethod,
+        'readability/max-expression-depth': maxExpressionDepth,
+        'readability/no-chained-array-method': noChainedArrayMethod,
         'writing-tests/max-test-lines': maxTestLines,
         'writing-tests/no-ambient-input': noAmbientInput,
         'writing-tests/no-ambient-input-in-helper': noAmbientInputInHelper,
@@ -104,10 +104,10 @@ plugin.configs = {
         rules: { ...writingTestsRules, 'ai-feedback/writing-tests/no-own-module-mock': 'warn', 'ai-feedback/writing-tests/no-reassigned-let-in-test': 'warn' },
     },
     /** Dense code in any source file. It has no `files`, so it applies to every file that the user's config lints. */
-    'code-density': {
-        name: 'ai-feedback/code-density',
+    readability: {
+        name: 'ai-feedback/readability',
         plugins: { 'ai-feedback': plugin },
-        rules: { 'ai-feedback/max-expression-depth': 'warn', 'ai-feedback/no-chained-array-method': 'warn' },
+        rules: { 'ai-feedback/readability/max-expression-depth': 'warn', 'ai-feedback/readability/no-chained-array-method': 'warn' },
     },
 };
 

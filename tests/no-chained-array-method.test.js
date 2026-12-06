@@ -105,7 +105,7 @@ const trivia = [
     },
 ];
 
-new RuleTester().run('no-chained-array-method', plugin.rules['no-chained-array-method'], {
+new RuleTester().run('no-chained-array-method', plugin.rules['readability/no-chained-array-method'], {
     valid: [
         ...trivia.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
         // One array call for each statement.
