@@ -1,8 +1,8 @@
 /**
- * Three dense expressions in one measured codebase had a depth of 6 or 7.
- * A limit of 5 reports all three.
+ * At 2, an arrow whose body is a call is the limit. A deeper callback must
+ * get a name, or a block body.
  */
-const DEFAULT_MAX = 5;
+const DEFAULT_MAX = 2;
 
 /** Each of these adds one level. */
 const COUNTED = new Set(['CallExpression', 'NewExpression', 'ArrowFunctionExpression', 'FunctionExpression', 'ConditionalExpression']);
