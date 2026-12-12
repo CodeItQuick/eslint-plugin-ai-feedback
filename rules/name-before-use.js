@@ -1,0 +1,133 @@
+import { isExpectCall } from '../lib/tests.js';
+
+/** The maximum number of operations in one condition. */
+const MAX_CONDITION_OPERATIONS = 1;
+
+/** A type wrapper or an optional chain does not change what the value is. */
+const WRAPPERS = new Set(['ChainExpression', 'TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion']);
+const NAMES = new Set(['Identifier', 'ThisExpression', 'Super']);
+const FUNCTIONS = new Set(['ArrowFunctionExpression', 'FunctionExpression']);
+
+/** Each of these counts as one operation in a condition. */
+const OPERATIONS = new Set([
+    'CallExpression', 'NewExpression', 'BinaryExpression', 'LogicalExpression', 'ConditionalExpression', 'AwaitExpression',
+    'AssignmentExpression', 'TaggedTemplateExpression', 'ImportExpression', 'YieldExpression',
+]);
+
+const unwrap = node => (WRAPPERS.has(node.type) ? unwrap(node.expression) : node);
+
+/** An identifier, `this`, or a member chain on one of them: a value that already has a name. */
+function isName(node) {
+    const value = unwrap(node);
+    if (NAMES.has(value.type)) return true;
+    if (value.type !== 'MemberExpression') return false;
+    return isName(value.object) && (!value.computed || isValue(value.property));
+}
+
+/**
+ * A name, a literal, or a literal of names and literals: a value that the code reads, not one that it computes.
+ * A callback is a value too, so `rows.map(row => row.id)` passes.
+ */
+function isValue(node) {
+    let value = unwrap(node);
+    // `-1`, `!done` and `...rest` are values if what they hold is one.
+    while (value.type === 'UnaryExpression' || value.type === 'SpreadElement') value = unwrap(value.argument);
+    if (isName(value) || FUNCTIONS.has(value.type)) return true;
+    switch (value.type) {
+        case 'Literal': { return true; }
+        case 'TemplateLiteral': { return value.expressions.length === 0; }
+        case 'ArrayExpression': { return value.elements.every(element => element === null || isValue(element)); }
+        case 'ObjectExpression': { return value.properties.every(property => isPlainProperty(property)); }
+        default: { return false; }
+    }
+}
+
+function isPlainProperty(property) {
+    if (property.type === 'SpreadElement') return isValue(property.argument);
+    const keyIsPlain = !property.computed || isValue(property.key);
+    return keyIsPlain && isValue(property.value);
+}
+
+/** True if the chain under a method call starts at `expect(x)`, so `expect(x).not.toBe(1)` passes. */
+function startsAtExpect(node) {
+    let link = unwrap(node);
+    while (link.type === 'MemberExpression' || link.type === 'CallExpression') {
+        if (isExpectCall(link)) return true;
+        const next = link.type === 'MemberExpression' ? link.object : link.callee;
+        link = unwrap(next);
+    }
+    return false;
+}
+
+export default {
+    meta: {
+        type: 'suggestion',
+        docs: { description: 'Report a value that is computed inline where the code consumes it' },
+        messages: {
+            iterable: 'The loop iterates over `{{text}}`, which is computed inline. '
+                + 'Put it in a const with a name before the loop. Then loop over that const.',
+            argument: 'The argument `{{text}}` is computed inline. '
+                + 'Put it in a const with a name before this statement. Then pass that const.',
+            receiver: '`{{method}}` is called on `{{text}}`, which is computed inline. '
+                + 'Put it in a const with a name. Then call `{{method}}` on that const.',
+            condition: 'This condition holds {{count}} operations, over {{max}}. '
+                + 'Put each part in a const with a name, or move the condition into a function with a name.',
+        },
+        schema: [],
+    },
+    create(context) {
+        const { sourceCode } = context;
+
+        /** The source of a node on one line, cut to 60 characters. */
+        function textOf(node) {
+            const text = sourceCode.getText(node).replaceAll(/\s+/g, ' ');
+            return text.length > 60 ? `${text.slice(0, 59)}…` : text;
+        }
+
+        /** The operations in an expression. A callback counts as one, and its body is not read. */
+        function operationsIn(node) {
+            if (FUNCTIONS.has(node.type)) return 1;
+            const isTemplate = node.type === 'TemplateLiteral' && node.expressions.length > 0;
+            let count = isTemplate || OPERATIONS.has(node.type) ? 1 : 0;
+            const keys = sourceCode.visitorKeys[node.type] ?? [];
+            for (const key of keys) {
+                const children = [node[key]].flat();
+                for (const child of children) if (child?.type) count += operationsIn(child);
+            }
+            return count;
+        }
+
+        function checkArguments(node) {
+            for (const argument of node.arguments) {
+                if (!isValue(argument)) context.report({ node: argument, messageId: 'argument', data: { text: textOf(argument) } });
+            }
+        }
+
+        function checkCondition(test) {
+            if (!test) return;
+            const count = operationsIn(test);
+            if (count > MAX_CONDITION_OPERATIONS) {
+                context.report({ node: test, messageId: 'condition', data: { count, max: MAX_CONDITION_OPERATIONS } });
+            }
+        }
+
+        return {
+            ForOfStatement(node) {
+                if (!isName(node.right)) context.report({ node: node.right, messageId: 'iterable', data: { text: textOf(node.right) } });
+            },
+            CallExpression(node) {
+                checkArguments(node);
+                const callee = unwrap(node.callee);
+                if (callee.type !== 'MemberExpression' || isName(callee.object) || startsAtExpect(callee.object)) return;
+                const method = callee.computed ? textOf(callee.property) : callee.property.name;
+                context.report({ node: callee.object, messageId: 'receiver', data: { method, text: textOf(callee.object) } });
+            },
+            NewExpression: checkArguments,
+            IfStatement: node => checkCondition(node.test),
+            WhileStatement: node => checkCondition(node.test),
+            DoWhileStatement: node => checkCondition(node.test),
+            ForStatement: node => checkCondition(node.test),
+            ConditionalExpression: node => checkCondition(node.test),
+        };
+    },
+};

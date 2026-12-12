@@ -1,5 +1,6 @@
 import maxExpressionDepth from './rules/max-expression-depth.js';
 import maxTestLines from './rules/max-test-lines.js';
+import nameBeforeUse from './rules/name-before-use.js';
 import noChainedArrayMethod from './rules/no-chained-array-method.js';
 import noAmbientInput, { inHelper as noAmbientInputInHelper } from './rules/no-ambient-input.js';
 import noComputedExpectedValue from './rules/no-computed-expected-value.js';
@@ -30,6 +31,7 @@ const plugin = {
     meta: { name: 'eslint-plugin-ai-feedback', version: '0.1.0' },
     rules: {
         'readability/max-expression-depth': maxExpressionDepth,
+        'readability/name-before-use': nameBeforeUse,
         'readability/no-chained-array-method': noChainedArrayMethod,
         'writing-tests/max-test-lines': maxTestLines,
         'writing-tests/no-ambient-input': noAmbientInput,
@@ -107,7 +109,11 @@ plugin.configs = {
     readability: {
         name: 'ai-feedback/readability',
         plugins: { 'ai-feedback': plugin },
-        rules: { 'ai-feedback/readability/max-expression-depth': 'warn', 'ai-feedback/readability/no-chained-array-method': 'warn' },
+        rules: {
+            'ai-feedback/readability/max-expression-depth': 'warn',
+            'ai-feedback/readability/name-before-use': 'warn',
+            'ai-feedback/readability/no-chained-array-method': 'warn',
+        },
     },
 };
 

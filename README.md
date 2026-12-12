@@ -63,7 +63,7 @@ The `writing-tests` rules, plus the validator's `--info` lines as warnings:
 
 ### `readability`
 
-Reports dense code in any source file. Both rules are `warn`.
+Reports dense code in any source file. Each rule is `warn`.
 Each rule ID has the `readability/` prefix, for example `ai-feedback/readability/max-expression-depth`. The config has no `files` glob, so it applies to every file that your config lints.
 
 ```js
@@ -79,6 +79,22 @@ Reports a statement that nests calls, `new`, functions and ternaries more than `
 - An object or array literal adds a level only if it holds a call or a function. A plain data literal does not count.
 - Each link of a chain adds a level. Thus `a.map(f).filter(g).join()` has depth 3.
 - A block body starts the count again at zero. A callback with a block body therefore splits the depth.
+
+#### `name-before-use`
+
+Reports a value that the code computes inline in the place where it consumes the value. The message tells the agent to put the value in a `const` with a name.
+
+- The source of a `for...of` loop must be a name: an identifier, `this`, or a member chain on one of them. Thus `for (const map of [a, b])` fails.
+- A call argument and a `new` argument must be a value: a name, a literal, or a literal of names and literals. Thus `add(key.slice(prefixLength))` fails, and `report({ node, data: { name } })` passes.
+- The receiver of a method call must be a name. Thus `['http', 'https'].includes(x)` and `getUser().save()` fail.
+- A condition can hold one operation. Each call, `new`, operator, `await` and template with expressions counts as one. `!` is free. A callback counts as one, and its body is not read.
+
+Some forms are exempt:
+
+- A callback is a value. Thus `rows.map(row => row.id)` passes.
+- The chain after `expect(x)` is the assertion. Thus `expect(actual).not.toBe(3)` passes.
+
+The rule also reports each chain that `no-chained-array-method` reports, because the receiver of the second call is a call.
 
 #### `no-chained-array-method`
 
