@@ -1,10 +1,4 @@
-import { describe, it } from 'node:test';
-import { RuleTester } from 'eslint';
-import plugin from '../index.js';
-
-RuleTester.describe = describe;
-RuleTester.it = it;
-RuleTester.itOnly = it.only;
+import { runRule } from './support/rule-tester.js';
 
 /**
  * Inlined values from this repository's own source, each with a fix.
@@ -153,7 +147,7 @@ const repository = [
     },
 ];
 
-new RuleTester().run('name-before-use', plugin.rules['readability/name-before-use'], {
+runRule('readability/name-before-use', {
     valid: [
         ...repository.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
         // A literal of names and literals is a value, not a computation.

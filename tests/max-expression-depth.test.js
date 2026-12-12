@@ -1,18 +1,12 @@
-import { describe, it } from 'node:test';
-import { RuleTester } from 'eslint';
-import plugin from '../index.js';
-
-RuleTester.describe = describe;
-RuleTester.it = it;
-RuleTester.itOnly = it.only;
+import { runRule } from './support/rule-tester.js';
 
 /**
- * Dense statements from the trivia-dota-2 source, each with a fix.
+ * Dense statements from real projects, each with a fix.
  * The rule reports each `before` at `depth`, and does not report the `after`.
  */
-const trivia = [
+const cases = [
     {
-        source: 'server/src/branch-progress.js:73',
+        source: 'trivia-dota-2/server/src/branch-progress.js:73',
         depth: 7,
         before: `function summary(questionerTypes, playerId) {
             return Object.fromEntries(questionerTypes.map(type => [type, {
@@ -29,7 +23,7 @@ const trivia = [
         }`,
     },
     {
-        source: 'server/src/schema-check.js:50',
+        source: 'trivia-dota-2/server/src/schema-check.js:50',
         depth: 6,
         before: `function expectedColumns(expected) {
             return Object.entries(expected).flatMap(([table, byMigration]) =>
@@ -47,7 +41,7 @@ const trivia = [
         }`,
     },
     {
-        source: 'domain/scripts/checks/lesson-check.ts:67',
+        source: 'trivia-dota-2/domain/scripts/checks/lesson-check.ts:67',
         depth: 6,
         before: `function orderProblems(lesson, keys) {
             return [
@@ -68,7 +62,7 @@ const trivia = [
         }`,
     },
     {
-        source: 'domain/src/questioners/folklore-questioner.ts:136',
+        source: 'trivia-dota-2/domain/src/questioners/folklore-questioner.ts:136',
         depth: 6,
         before: `function orderingsOf(slots) {
             return slots.flatMap((slot, index) => orderingsOf([
@@ -84,7 +78,7 @@ const trivia = [
         }`,
     },
     {
-        source: 'domain/scripts/checks/lesson-check.ts:230',
+        source: 'trivia-dota-2/domain/scripts/checks/lesson-check.ts:230',
         depth: 6,
         before: `function stemProblems(lesson, stems, lessonStrings) {
             return stems
@@ -101,7 +95,7 @@ const trivia = [
         }`,
     },
     {
-        source: 'domain/scripts/checks/lesson-check.ts:355',
+        source: 'trivia-dota-2/domain/scripts/checks/lesson-check.ts:355',
         depth: 6,
         before: `function groupProblems(ofArea, placed, area) {
             return [
@@ -122,7 +116,7 @@ const trivia = [
         }`,
     },
     {
-        source: 'domain/scripts/generate-citations.mjs:245',
+        source: 'trivia-dota-2/domain/scripts/generate-citations.mjs:245',
         depth: 7,
         before: `const body = areas
             .map(area => [area, folkloreOf(area)])
@@ -144,7 +138,7 @@ const trivia = [
         const body = entries.join('\\n');`,
     },
     {
-        source: 'frontend/scripts/check-tokens.mjs:21',
+        source: 'trivia-dota-2/frontend/scripts/check-tokens.mjs:21',
         depth: 6,
         // Single quotes keep the backticks and `${name}` as text.
         before: [
@@ -169,7 +163,7 @@ const trivia = [
         ].join('\n'),
     },
     {
-        source: 'server/src/app.js:567',
+        source: 'trivia-dota-2/server/src/app.js:567',
         depth: 6,
         before: `const trackLessonIds = allLessons
             .filter(lesson => track.branches.some(branch => areaOf(branch.id) === lesson.area))
@@ -179,11 +173,26 @@ const trivia = [
         const trackLessons = allLessons.filter(lesson => trackAreas.has(lesson.area));
         const trackLessonIds = trackLessons.map(lesson => lesson.id);`,
     },
+    {
+        source: 'recommendation-engine-products/index.js:56',
+        depth: 4,
+        before: `function parseGenres(raw) {
+            const json = raw.replace(/'/g, '"').replace(/None/g, 'null').replace(/True/g, 'true').replace(/False/g, 'false');
+            return JSON.parse(json);
+        }`,
+        after: `function parseGenres(raw) {
+            const quoted = raw.replace(/'/g, '"');
+            const withNull = quoted.replace(/None/g, 'null');
+            const withTrue = withNull.replace(/True/g, 'true');
+            const json = withTrue.replace(/False/g, 'false');
+            return JSON.parse(json);
+        }`,
+    },
 ];
 
-new RuleTester().run('max-expression-depth', plugin.rules['readability/max-expression-depth'], {
+runRule('readability/max-expression-depth', {
     valid: [
-        ...trivia.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
+        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
         // A data literal without a call has no depth.
         'reply.send({ a: { b: { c: { d: { e: { f: [[[[1]]]] } } } } } });',
         // Depth 3, the default limit: filter, arrow, includes.
@@ -195,7 +204,7 @@ new RuleTester().run('max-expression-depth', plugin.rules['readability/max-expre
         { code: 'const csv = rows.filter(isOpen).map(toLine).sort().reverse().join(",");', options: [{ max: 5 }] },
     ],
     invalid: [
-        ...trivia.map(({ source, depth, before }) => ({
+        ...cases.map(({ source, depth, before }) => ({
             name: `before: ${source}`,
             code: before,
             errors: [{ messageId: 'deep', data: { depth, max: 3 } }],

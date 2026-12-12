@@ -1,18 +1,12 @@
-import { describe, it } from 'node:test';
-import { RuleTester } from 'eslint';
-import plugin from '../index.js';
-
-RuleTester.describe = describe;
-RuleTester.it = it;
-RuleTester.itOnly = it.only;
+import { runRule } from './support/rule-tester.js';
 
 /**
- * Chained array calls from the trivia-dota-2 source, each with a fix.
+ * Chained array calls from real projects, each with a fix.
  * The rule gives `chains` reports for each `before`, and none for the `after`.
  */
-const trivia = [
+const cases = [
     {
-        source: 'domain/scripts/checks/lesson-check.ts:67',
+        source: 'trivia-dota-2/domain/scripts/checks/lesson-check.ts:67',
         chains: 3,
         before: `function orderProblems(lesson, keys) {
             return [
@@ -33,7 +27,7 @@ const trivia = [
         }`,
     },
     {
-        source: 'domain/scripts/checks/lesson-check.ts:230',
+        source: 'trivia-dota-2/domain/scripts/checks/lesson-check.ts:230',
         chains: 1,
         before: `function stemProblems(lesson, stems, lessonStrings) {
             return stems
@@ -50,7 +44,7 @@ const trivia = [
         }`,
     },
     {
-        source: 'domain/scripts/checks/lesson-check.ts:355',
+        source: 'trivia-dota-2/domain/scripts/checks/lesson-check.ts:355',
         chains: 3,
         before: `function groupProblems(ofArea, placed, area) {
             return [
@@ -71,7 +65,7 @@ const trivia = [
         }`,
     },
     {
-        source: 'domain/scripts/generate-citations.mjs:245',
+        source: 'trivia-dota-2/domain/scripts/generate-citations.mjs:245',
         chains: 3,
         before: `const body = areas
             .map(area => [area, folkloreOf(area)])
@@ -93,7 +87,7 @@ const trivia = [
         const body = entries.join('\\n');`,
     },
     {
-        source: 'server/src/app.js:567',
+        source: 'trivia-dota-2/server/src/app.js:567',
         chains: 1,
         before: `const trackLessonIds = allLessons
             .filter(lesson => track.branches.some(branch => areaOf(branch.id) === lesson.area))
@@ -103,11 +97,79 @@ const trivia = [
         const trackLessons = allLessons.filter(lesson => trackAreas.has(lesson.area));
         const trackLessonIds = trackLessons.map(lesson => lesson.id);`,
     },
+    {
+        source: 'cli/lib/commands/cache.js:233',
+        chains: 1,
+        before: '[...results].sort(localeCompare).forEach(key => output.standard(key));',
+        after: `const sortedKeys = [...results].sort(localeCompare);
+        for (const key of sortedKeys) output.standard(key);`,
+    },
+    {
+        source: 'cli/lib/base-cmd.js:51',
+        chains: 1,
+        before: String.raw`if (line.length + paramUsage.length > wrapWidth) {
+            results = [results, line].filter(Boolean).join('\n');
+            line = '';
+        }`,
+        after: String.raw`if (line.length + paramUsage.length > wrapWidth) {
+            const nonEmpty = [results, line].filter(Boolean);
+            results = nonEmpty.join('\n');
+            line = '';
+        }`,
+    },
+    {
+        source: 'PokerHandRangeRubyReact/backend/cdk-sample/lib/my-rails-fargate-stack.ts:67',
+        chains: 1,
+        before: `const parts = asset.imageUri.split("@")[0].split("/");
+        const repoName = parts.slice(1, parts.length).join("/").split(":")[0];`,
+        after: `const parts = asset.imageUri.split("@")[0].split("/");
+        const pathParts = parts.slice(1, parts.length);
+        const repoName = pathParts.join("/").split(":")[0];`,
+    },
+    {
+        source: 'TddSqlLite/typescript/src/Database/Table.ts:33',
+        chains: 1,
+        before: `function transformDbToRows(existingData) {
+            return existingData
+                .filter((line) => line.length > 0)
+                .map((line) => {
+                    const parsed = JSON.parse(line);
+                    return parsed.map((obj) => {
+                        const row = new Row();
+                        row.dynamicColumns = obj;
+                        return row;
+                    });
+                });
+        }`,
+        after: `function transformDbToRows(existingData) {
+            const lines = existingData.filter((line) => line.length > 0);
+            return lines.map((line) => {
+                const parsed = JSON.parse(line);
+                return parsed.map((obj) => {
+                    const row = new Row();
+                    row.dynamicColumns = obj;
+                    return row;
+                });
+            });
+        }`,
+    },
+    {
+        source: 'recommendation-engine-products/index.js:58',
+        chains: 2,
+        before: `function genreNames(parsed) {
+            return parsed.map((g) => g?.name).filter(Boolean).join(',');
+        }`,
+        after: `function genreNames(parsed) {
+            const names = parsed.map((g) => g?.name);
+            const knownNames = names.filter(Boolean);
+            return knownNames.join(',');
+        }`,
+    },
 ];
 
-new RuleTester().run('no-chained-array-method', plugin.rules['readability/no-chained-array-method'], {
+runRule('readability/no-chained-array-method', {
     valid: [
-        ...trivia.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
+        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
         // One array call for each statement.
         'const open = rows.filter(isOpen);\nconst lines = open.map(toLine);',
         // A call inside a callback is not a chain.
@@ -121,7 +183,7 @@ new RuleTester().run('no-chained-array-method', plugin.rules['readability/no-cha
         'const x = list.filter(f)[method](g);',
     ],
     invalid: [
-        ...trivia.map(({ source, chains, before }) => ({
+        ...cases.map(({ source, chains, before }) => ({
             name: `before: ${source}`,
             code: before,
             errors: Array.from({ length: chains }, () => ({ messageId: 'chained' })),
