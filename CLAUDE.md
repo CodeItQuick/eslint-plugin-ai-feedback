@@ -15,7 +15,7 @@ npm test
 ```
 
 ```powershell
-node --test tests/writing-tests.test.js
+node --test tests/no-weak-assertion.test.js
 ```
 
 ```powershell
@@ -40,7 +40,9 @@ The repository lints itself with the `writing-tests` config. `tests/fixtures/` i
 
 ## Tests
 
-- `tests/writing-tests.test.js` holds the RuleTester cases for each rule. It runs RuleTester on `node:test`.
+- Each rule has its own test file, `tests/<rule>.test.js`. It calls `runRule` from `tests/support/rule-tester.js`, which runs RuleTester on `node:test`.
+- Each test file starts with a `cases` array of 10 examples from real code. Each example has a `source`, the real `before` code, and an `after` fix. The `before` is an invalid case, and the `after` is a valid case. A new rule needs 10 such examples.
+- The repository lints its own tests, so its `no-copied-helper` rule fails when two test files define the same helper or string constant. Put a shared helper in `tests/support/`.
 - `tests/validator-e2e/` checks parity with the validator:
   - The numbered `*.test.mjs` files are unchanged copies of `~/.claude/skills/writing-tests/scripts/e2e/`. Do not edit them. If the validator's suite changes, copy them again.
   - `validator-cli.mjs` replaces the validator's harness. It lints each case with ESLint and compares the exit status and the kind, file and line of each finding. When you add a rule that ports a validator check, add its rule ID to `KINDS`.

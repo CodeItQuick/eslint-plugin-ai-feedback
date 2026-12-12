@@ -70,7 +70,7 @@ Each rule ID has the `readability/` prefix, for example `ai-feedback/readability
 export default [aiFeedback.configs.readability];
 ```
 
-The test file of each rule holds before and after pairs from a real codebase.
+The test file of each rule holds 10 before and after pairs from real code.
 
 #### `max-expression-depth`
 
