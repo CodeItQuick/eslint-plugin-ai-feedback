@@ -5,23 +5,32 @@ const SIGN_ONLY = new Set(['toBeGreaterThan', 'toBeGreaterThanOrEqual', 'toBeLes
 const WEAK_ASSERTS = new Set(['isOk', 'exists', 'isDefined', 'isNotNull', 'isNotUndefined', 'ok',
     'isArray', 'isObject', 'isString', 'isNumber', 'isBoolean', 'isFunction', 'typeOf']);
 const COLLAPSING = new Set(['every', 'some', 'has', 'includes', 'startsWith', 'endsWith']);
+const NULLISH_MATCHERS = new Set(['toBeNull', 'toBeUndefined']);
+
+const isNot = node => node?.type === 'UnaryExpression' && node.operator === '!';
+const isTypeof = node => node?.type === 'UnaryExpression' && node.operator === 'typeof';
+const isMethodCall = node => node?.type === 'CallExpression' && node.callee.type === 'MemberExpression';
+const isZero = node => node?.type === 'Literal' && node.value === 0;
 
 /** `items.every(…)`, `!list.includes(x)` or `Array.isArray(x)`: a call that reduces a value to a boolean. */
 function collapsingCall(node) {
-    if (node?.type === 'UnaryExpression' && node.operator === '!') node = node.argument;
-    if (node?.type !== 'CallExpression' || node.callee.type !== 'MemberExpression') return null;
+    if (isNot(node)) node = node.argument;
+    if (!isMethodCall(node)) return null;
     const { object, property } = node.callee;
-    if (object.name === 'Array' && property.name === 'isArray') return 'Array.isArray(…)';
+    const method = `${object.name}.${property.name}`;
+    if (method === 'Array.isArray') return 'Array.isArray(…)';
     return COLLAPSING.has(property.name) ? `x.${property.name}(…)` : null;
 }
 
 /** The name of the weak check in an expect chain, or null. */
 function weakExpect(node) {
-    if (node.arguments[0]?.type === 'UnaryExpression' && node.arguments[0].operator === 'typeof') return 'expect(typeof …)';
+    if (isTypeof(node.arguments[0])) return 'expect(typeof …)';
     const { names, args } = chainAfter(node);
     const last = names.at(-1);
-    if (names.includes('not') && ['toBeNull', 'toBeUndefined'].includes(last)) return `not.${last}()`;
-    if (SIGN_ONLY.has(last) && args[0]?.type === 'Literal' && args[0].value === 0) return `${last}(0)`;
+    const isNotNullish = names.includes('not') && NULLISH_MATCHERS.has(last);
+    if (isNotNullish) return `not.${last}()`;
+    const isSignOnly = SIGN_ONLY.has(last) && isZero(args[0]);
+    if (isSignOnly) return `${last}(0)`;
     return ALWAYS_WEAK.has(last) ? last : null;
 }
 
@@ -47,7 +56,8 @@ export default {
         return {
             CallExpression(node) {
                 if (!enclosingTest(context, node)) return;
-                const collapsed = collapsingCall(booleanSubject(node));
+                const subject = booleanSubject(node);
+                const collapsed = collapsingCall(subject);
                 if (collapsed) return context.report({ node, messageId: 'collapsed', data: { what: collapsed } });
                 const what = isExpectCall(node) ? weakExpect(node) : weakAssert(node);
                 if (what) context.report({ node, messageId: 'weak', data: { what } });

@@ -16,7 +16,8 @@ export default {
         return {
             CallExpression(node) {
                 const method = isExpectCall(node) && oneTimeRead(node.arguments[0]);
-                if (method && enclosingTest(context, node)) context.report({ node, messageId: 'unretried', data: { method } });
+                const isReported = method && enclosingTest(context, node);
+                if (isReported) context.report({ node, messageId: 'unretried', data: { method } });
             },
         };
     },

@@ -1,6 +1,14 @@
 import { enclosingTest, expectedOf, findVariable, nameRead } from '../lib/tests.js';
 
 const SCREAMING = /^[A-Z][A-Z0-9_]+$/;
+const SUPPORT_FOLDER = /(?:^|\/)support(?:\/|$)/;
+
+const isDestructured = definition => definition?.type === 'Variable' && definition.node.id.type === 'ObjectPattern';
+const isDynamicImport = init => init?.type === 'AwaitExpression' && init.argument.type === 'ImportExpression';
+const isRequire = init => init?.type === 'CallExpression' && init.callee.name === 'require';
+const isStringLiteral = node => node?.type === 'Literal' && typeof node.value === 'string';
+/** A relative import from outside a support folder: the code under test. */
+const isCodeUnderTest = from => from?.startsWith('.') && !SUPPORT_FOLDER.test(from);
 
 /**
  * The module that a binding comes from: `import { X } from '…'`,
@@ -8,12 +16,12 @@ const SCREAMING = /^[A-Z][A-Z0-9_]+$/;
  */
 function importedFrom(definition) {
     if (definition?.type === 'ImportBinding') return definition.parent.source.value;
-    if (definition?.type !== 'Variable' || definition.node.id.type !== 'ObjectPattern') return null;
+    if (!isDestructured(definition)) return null;
     let init = definition.node.init;
-    if (init?.type === 'AwaitExpression' && init.argument.type === 'ImportExpression') init = init.argument.source;
-    else if (init?.type === 'CallExpression' && init.callee.name === 'require') init = init.arguments[0];
+    if (isDynamicImport(init)) init = init.argument.source;
+    else if (isRequire(init)) init = init.arguments[0];
     else return null;
-    return init?.type === 'Literal' && typeof init.value === 'string' ? init.value : null;
+    return isStringLiteral(init) ? init.value : null;
 }
 
 export default {
@@ -29,11 +37,16 @@ export default {
     create(context) {
         return {
             CallExpression(node) {
-                const root = nameRead(expectedOf(node));
-                if (!root || !SCREAMING.test(root.name) || !enclosingTest(context, node)) return;
+                const expected = expectedOf(node);
+                const root = nameRead(expected);
+                const isConstantName = root && SCREAMING.test(root.name);
+                const isReported = isConstantName && enclosingTest(context, node);
+                if (!isReported) return;
 
-                const from = importedFrom(findVariable(context.sourceCode.getScope(node), root.name)?.defs[0]);
-                if (from?.startsWith('.') && !/(?:^|\/)support(?:\/|$)/.test(from)) {
+                const scope = context.sourceCode.getScope(node);
+                const variable = findVariable(scope, root.name);
+                const from = importedFrom(variable?.defs[0]);
+                if (isCodeUnderTest(from)) {
                     context.report({ node: root, messageId: 'imported', data: { name: root.name, from } });
                 }
             },

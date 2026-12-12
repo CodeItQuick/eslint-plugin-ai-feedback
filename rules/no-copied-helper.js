@@ -1,5 +1,4 @@
-import nodePath from 'node:path';
-import { definitionsOf, otherDefinitions } from '../lib/files.js';
+import { definitionsOf, otherDefinitions, projectPath } from '../lib/files.js';
 
 export default {
     meta: {
@@ -19,7 +18,9 @@ export default {
                 const others = otherDefinitions(context);
                 for (const { name, key, id } of mine) {
                     const copy = others.find(other => other.key === key);
-                    if (copy) context.report({ node: id, messageId: 'copied', data: { name, other: copy.name, file: nodePath.relative(context.cwd, copy.path).replaceAll('\\', '/') } });
+                    if (!copy) continue;
+                    const file = projectPath(context.cwd, copy.path);
+                    context.report({ node: id, messageId: 'copied', data: { name, other: copy.name, file } });
                 }
             },
         };

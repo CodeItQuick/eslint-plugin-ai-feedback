@@ -1,7 +1,11 @@
-import { enclosingTest, isFunction } from '../lib/tests.js';
+import { enclosingTest, isFunction, isLetDefinition } from '../lib/tests.js';
 
-const inBeforeEach = (context, node) => context.sourceCode.getAncestors(node).some(ancestor =>
-    isFunction(ancestor) && ancestor.parent.type === 'CallExpression' && ancestor.parent.callee.name === 'beforeEach');
+const isBeforeEachCallback = node => isFunction(node) && node.parent.type === 'CallExpression' && node.parent.callee.name === 'beforeEach';
+
+function inBeforeEach(context, node) {
+    const ancestors = context.sourceCode.getAncestors(node);
+    return ancestors.some(ancestor => isBeforeEachCallback(ancestor));
+}
 
 export default {
     meta: {
@@ -19,7 +23,8 @@ export default {
                 for (const scope of context.sourceCode.scopeManager.scopes) {
                     for (const variable of scope.variables) {
                         const definition = variable.defs[0];
-                        if (definition?.type !== 'Variable' || definition.parent.kind !== 'let' || enclosingTest(context, definition.name)) continue;
+                        const isSharedLet = isLetDefinition(definition) && !enclosingTest(context, definition.name);
+                        if (!isSharedLet) continue;
                         const writes = variable.references.filter(reference => reference.isWrite() && !reference.init);
                         const assignedInTest = writes.some(reference => enclosingTest(context, reference.identifier));
                         const reset = writes.some(reference => inBeforeEach(context, reference.identifier));

@@ -1,15 +1,18 @@
 import { oneTimeRead } from '../lib/reads.js';
-import { enclosingTest, isExpectCall, isFunction, isPlaywright, leftmostName } from '../lib/tests.js';
+import { enclosingTest, isChainLink, isExpectCall, isFunction, isPlaywright, leftmostName } from '../lib/tests.js';
 
 /** The `expect(…)` call at the start of an awaited chain such as `await expect(x).toBeVisible()`, or null. */
 function awaitedExpect(node) {
     let inner = node.argument;
-    while (inner?.type === 'CallExpression' || inner?.type === 'MemberExpression') {
+    while (isChainLink(inner)) {
         if (isExpectCall(inner)) return inner;
         inner = inner.type === 'CallExpression' ? inner.callee : inner.object;
     }
     return null;
 }
+
+/** `expect(async () => …)`, whose block `toPass()` retries. */
+const isRetryBlock = node => isExpectCall(node) && isFunction(node.arguments[0]) && node.arguments[0].async;
 
 export default {
     meta: {
@@ -28,25 +31,30 @@ export default {
         return {
             AwaitExpression(node) {
                 const test = awaitedExpect(node) && enclosingTest(context, node);
-                if (test && !firstAwaitedExpect.has(test)) firstAwaitedExpect.set(test, node.range[0]);
+                const isFirst = test && !firstAwaitedExpect.has(test);
+                if (isFirst) firstAwaitedExpect.set(test, node.range[0]);
             },
             VariableDeclarator(node) {
                 const method = node.id.type === 'Identifier' && oneTimeRead(node.init);
                 const test = method && enclosingTest(context, node);
                 if (!test) return;
                 // A read inside `expect(async () => …).toPass()` is retried.
-                const retried = context.sourceCode.getAncestors(node).some(ancestor => isExpectCall(ancestor) && isFunction(ancestor.arguments[0]) && ancestor.arguments[0].async);
+                const ancestors = context.sourceCode.getAncestors(node);
+                const retried = ancestors.some(ancestor => isRetryBlock(ancestor));
                 // A read after an awaited expect runs on a page that the expect already waited for.
                 const isWaited = firstAwaitedExpect.get(test) < node.range[0];
                 if (!retried && !isWaited) held.push({ node, test, method, name: node.id.name });
             },
             CallExpression(node) {
                 const subject = isExpectCall(node) && leftmostName(node.arguments[0]);
-                if (subject) checks.push({ name: subject.name, at: node.range[0], test: enclosingTest(context, node) });
+                if (!subject) return;
+                const test = enclosingTest(context, node);
+                checks.push({ name: subject.name, at: node.range[0], test });
             },
             'Program:exit'() {
                 for (const { node, test, method, name } of held) {
-                    if (checks.some(check => check.test === test && check.name === name && check.at > node.range[0])) {
+                    const isChecked = checks.some(check => check.test === test && check.name === name && check.at > node.range[0]);
+                    if (isChecked) {
                         context.report({ node, messageId: 'held', data: { name, method } });
                     }
                 }

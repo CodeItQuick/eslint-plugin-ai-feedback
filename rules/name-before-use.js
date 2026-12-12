@@ -1,4 +1,4 @@
-import { isExpectCall } from '../lib/tests.js';
+import { isChainLink, isExpectCall } from '../lib/tests.js';
 
 /** The maximum number of operations in one condition. */
 const MAX_CONDITION_OPERATIONS = 1;
@@ -7,6 +7,8 @@ const MAX_CONDITION_OPERATIONS = 1;
 const WRAPPERS = new Set(['ChainExpression', 'TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion']);
 const NAMES = new Set(['Identifier', 'ThisExpression', 'Super']);
 const FUNCTIONS = new Set(['ArrowFunctionExpression', 'FunctionExpression']);
+/** `-1`, `!done` and `...rest` are values if what they hold is one. */
+const VALUE_WRAPPERS = new Set(['UnaryExpression', 'SpreadElement']);
 
 /** Each of these counts as one operation in a condition. */
 const OPERATIONS = new Set([
@@ -30,10 +32,11 @@ function isName(node) {
  */
 function isValue(node) {
     let value = unwrap(node);
-    // `-1`, `!done` and `...rest` are values if what they hold is one.
-    while (value.type === 'UnaryExpression' || value.type === 'SpreadElement') value = unwrap(value.argument);
-    if (isName(value) || FUNCTIONS.has(value.type)) return true;
+    while (VALUE_WRAPPERS.has(value.type)) value = unwrap(value.argument);
+    if (isName(value)) return true;
     switch (value.type) {
+        case 'ArrowFunctionExpression':
+        case 'FunctionExpression':
         case 'Literal': { return true; }
         case 'TemplateLiteral': { return value.expressions.length === 0; }
         case 'ArrayExpression': { return value.elements.every(element => element === null || isValue(element)); }
@@ -48,10 +51,13 @@ function isPlainProperty(property) {
     return keyIsPlain && isValue(property.value);
 }
 
+/** A method call on something other than a name or an `expect(x)` chain. */
+const isComputedReceiver = callee => callee.type === 'MemberExpression' && !isName(callee.object) && !startsAtExpect(callee.object);
+
 /** True if the chain under a method call starts at `expect(x)`, so `expect(x).not.toBe(1)` passes. */
 function startsAtExpect(node) {
     let link = unwrap(node);
-    while (link.type === 'MemberExpression' || link.type === 'CallExpression') {
+    while (isChainLink(link)) {
         if (isExpectCall(link)) return true;
         const next = link.type === 'MemberExpression' ? link.object : link.callee;
         link = unwrap(next);
@@ -80,7 +86,8 @@ export default {
 
         /** The source of a node on one line, cut to 60 characters. */
         function textOf(node) {
-            const text = sourceCode.getText(node).replaceAll(/\s+/g, ' ');
+            const source = sourceCode.getText(node);
+            const text = source.replaceAll(/\s+/g, ' ');
             return text.length > 60 ? `${text.slice(0, 59)}…` : text;
         }
 
@@ -88,10 +95,12 @@ export default {
         function operationsIn(node) {
             if (FUNCTIONS.has(node.type)) return 1;
             const isTemplate = node.type === 'TemplateLiteral' && node.expressions.length > 0;
-            let count = isTemplate || OPERATIONS.has(node.type) ? 1 : 0;
+            const isOperation = isTemplate || OPERATIONS.has(node.type);
+            let count = isOperation ? 1 : 0;
             const keys = sourceCode.visitorKeys[node.type] ?? [];
             for (const key of keys) {
-                const children = [node[key]].flat();
+                const value = node[key];
+                const children = Array.isArray(value) ? value : [value];
                 for (const child of children) if (child?.type) count += operationsIn(child);
             }
             return count;
@@ -99,7 +108,9 @@ export default {
 
         function checkArguments(node) {
             for (const argument of node.arguments) {
-                if (!isValue(argument)) context.report({ node: argument, messageId: 'argument', data: { text: textOf(argument) } });
+                if (isValue(argument)) continue;
+                const text = textOf(argument);
+                context.report({ node: argument, messageId: 'argument', data: { text } });
             }
         }
 
@@ -113,14 +124,17 @@ export default {
 
         return {
             ForOfStatement(node) {
-                if (!isName(node.right)) context.report({ node: node.right, messageId: 'iterable', data: { text: textOf(node.right) } });
+                if (isName(node.right)) return;
+                const text = textOf(node.right);
+                context.report({ node: node.right, messageId: 'iterable', data: { text } });
             },
             CallExpression(node) {
                 checkArguments(node);
                 const callee = unwrap(node.callee);
-                if (callee.type !== 'MemberExpression' || isName(callee.object) || startsAtExpect(callee.object)) return;
+                if (!isComputedReceiver(callee)) return;
                 const method = callee.computed ? textOf(callee.property) : callee.property.name;
-                context.report({ node: callee.object, messageId: 'receiver', data: { method, text: textOf(callee.object) } });
+                const text = textOf(callee.object);
+                context.report({ node: callee.object, messageId: 'receiver', data: { method, text } });
             },
             NewExpression: checkArguments,
             IfStatement: node => checkCondition(node.test),

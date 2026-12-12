@@ -9,12 +9,15 @@ const ARRAY_METHODS = new Set([
     'reverse', 'slice', 'some', 'sort', 'splice', 'toReversed', 'toSorted', 'toSpliced', 'with',
 ]);
 
+/** `x.name`, a member with a plain name. Not `x[name]`. */
+const isNamedMethod = callee => callee.type === 'MemberExpression' && !callee.computed && callee.property.type === 'Identifier';
+
 /** The array method that a call makes, or undefined. */
 function arrayMethodOf(node) {
     const call = node?.type === 'ChainExpression' ? node.expression : node;
     if (call?.type !== 'CallExpression') return;
     const { callee } = call;
-    if (callee.type !== 'MemberExpression' || callee.computed || callee.property.type !== 'Identifier') return;
+    if (!isNamedMethod(callee)) return;
     return ARRAY_METHODS.has(callee.property.name) ? callee : undefined;
 }
 

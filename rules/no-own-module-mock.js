@@ -1,3 +1,7 @@
+/** `./x`, `../x`, `/x` or `@/x`: a module of the project. */
+const PROJECT_MODULE = /^(?:\.{1,2}\/|\/|@\/)/;
+const isProjectModule = path => typeof path === 'string' && PROJECT_MODULE.test(path);
+
 export default {
     meta: {
         type: 'suggestion',
@@ -12,7 +16,7 @@ export default {
         return {
             'CallExpression[callee.object.name=/^(?:vi|jest)$/][callee.property.name="mock"]'(node) {
                 const path = node.arguments[0]?.value;
-                if (typeof path === 'string' && /^(?:\.{1,2}\/|\/|@\/)/.test(path)) context.report({ node, messageId: 'mocked', data: { path } });
+                if (isProjectModule(path)) context.report({ node, messageId: 'mocked', data: { path } });
             },
         };
     },

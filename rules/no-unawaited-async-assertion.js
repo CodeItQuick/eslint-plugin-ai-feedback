@@ -20,8 +20,10 @@ export default {
                 if (!isExpectCall(node)) return;
                 const { names, top } = chainAfter(node);
                 const isPoll = node.callee.property?.name === 'poll';
-                const async = isPoll || names.includes('resolves') || names.includes('rejects') || (playwright && WEB_FIRST.has(names.at(-1)));
-                if (!async || !enclosingTest(context, node)) return;
+                const matcher = names.at(-1);
+                const async = isPoll || names.includes('resolves') || names.includes('rejects') || (playwright && WEB_FIRST.has(matcher));
+                const isReported = async && enclosingTest(context, node);
+                if (!isReported) return;
                 const { parent } = top;
                 const isAwaited = parent.type === 'AwaitExpression' || parent.type === 'ReturnStatement'
                     || (parent.type === 'ArrowFunctionExpression' && parent.body === top);

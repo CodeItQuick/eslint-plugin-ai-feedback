@@ -1,6 +1,7 @@
 import { booleanSubject, enclosingTest } from '../lib/tests.js';
 
 const COMPARISONS = new Set(['==', '===', '!=', '!==', '<', '<=', '>', '>=']);
+const isComparison = node => node?.type === 'BinaryExpression' && COMPARISONS.has(node.operator);
 
 export default {
     meta: {
@@ -16,7 +17,8 @@ export default {
         return {
             CallExpression(node) {
                 const subject = booleanSubject(node);
-                if (subject?.type === 'BinaryExpression' && COMPARISONS.has(subject.operator) && enclosingTest(context, node)) {
+                const isFolded = isComparison(subject) && enclosingTest(context, node);
+                if (isFolded) {
                     context.report({ node: subject, messageId: 'folded' });
                 }
             },

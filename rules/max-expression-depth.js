@@ -11,7 +11,8 @@ const COUNTED = new Set(['CallExpression', 'NewExpression', 'ArrowFunctionExpres
 const LITERALS = new Set(['ObjectExpression', 'ArrayExpression']);
 
 /** The depth stops at a statement. So a callback with a block body starts again at zero. */
-const isBoundary = node => /(?:Statement|Declaration)$/.test(node.type) || node.type === 'PropertyDefinition' || node.type === 'Program';
+const STATEMENT_TYPE = /(?:Statement|Declaration)$/;
+const isBoundary = node => STATEMENT_TYPE.test(node.type) || node.type === 'PropertyDefinition' || node.type === 'Program';
 
 export default {
     meta: {
@@ -37,7 +38,8 @@ export default {
                 const isCounted = COUNTED.has(node.type) || (LITERALS.has(node.type) && below > 0);
                 // The callee counts too, so each link of a chain `a().b().c()` adds a level.
                 const depth = below + (isCounted ? 1 : 0);
-                if (depth > (deepestChild.get(node.parent) ?? 0)) deepestChild.set(node.parent, depth);
+                const parentDepth = deepestChild.get(node.parent) ?? 0;
+                if (depth > parentDepth) deepestChild.set(node.parent, depth);
             },
         };
     },

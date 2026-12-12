@@ -1,5 +1,4 @@
-import nodePath from 'node:path';
-import { definitionsOf, otherDefinitions } from '../lib/files.js';
+import { definitionsOf, otherDefinitions, projectPath } from '../lib/files.js';
 
 export default {
     meta: {
@@ -14,13 +13,17 @@ export default {
     create(context) {
         return {
             'Program:exit'() {
-                const mine = definitionsOf(context.sourceCode.ast).filter(definition => definition.kind === 'function');
+                const definitions = definitionsOf(context.sourceCode.ast);
+                const mine = definitions.filter(definition => definition.kind === 'function');
                 if (mine.length === 0) return;
-                const others = otherDefinitions(context).filter(definition => definition.kind === 'function');
+                const otherFiles = otherDefinitions(context);
+                const others = otherFiles.filter(definition => definition.kind === 'function');
                 for (const { name, key, id } of mine) {
                     const drifted = others.filter(other => other.name === name && other.key !== key);
                     if (drifted.length === 0) continue;
-                    const files = [...new Set(drifted.map(other => nodePath.relative(context.cwd, other.path).replaceAll('\\', '/')))].join(', ');
+                    const paths = drifted.map(other => projectPath(context.cwd, other.path));
+                    const unique = [...new Set(paths)];
+                    const files = unique.join(', ');
                     context.report({ node: id, messageId: 'drifted', data: { name, files } });
                 }
             },

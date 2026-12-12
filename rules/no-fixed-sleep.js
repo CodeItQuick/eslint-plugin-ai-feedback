@@ -14,9 +14,11 @@ const sleepRule = place => ({
         schema: [],
     },
     create(context) {
-        const clock = hasFakeClock(codeText(context.sourceCode));
+        const code = codeText(context.sourceCode);
+        const clock = hasFakeClock(code);
         const report = (node, what) => {
-            if (placeOf(context, node) === place) context.report({ node, messageId: 'sleep', data: { what } });
+            const where = placeOf(context, node);
+            if (where === place) context.report({ node, messageId: 'sleep', data: { what } });
         };
         return {
             'CallExpression[callee.property.name="waitForTimeout"]': node => report(node, 'waitForTimeout()'),

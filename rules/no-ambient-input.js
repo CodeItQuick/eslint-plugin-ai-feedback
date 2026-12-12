@@ -20,7 +20,8 @@ const ambientRule = place => ({
         const clock = hasFakeClock(code);
         const random = hasFakeRandom(code);
         const report = (node, messageId, what) => {
-            if (placeOf(context, node) === place) context.report({ node, messageId, data: { what } });
+            const where = placeOf(context, node);
+            if (where === place) context.report({ node, messageId, data: { what } });
         };
         return {
             'CallExpression[callee.object.name="Date"][callee.property.name="now"]'(node) {

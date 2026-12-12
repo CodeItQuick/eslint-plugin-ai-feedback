@@ -13,7 +13,8 @@ export default {
         schema: [],
     },
     create(context) {
-        if (CONTROLS_ENV.test(codeText(context.sourceCode))) return {};
+        const code = codeText(context.sourceCode);
+        if (CONTROLS_ENV.test(code)) return {};
         return {
             'MemberExpression[object.name="process"][property.name="env"]'(node) {
                 if (enclosingTest(context, node)) context.report({ node, messageId: 'environment' });

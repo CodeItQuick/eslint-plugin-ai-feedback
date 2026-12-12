@@ -1,4 +1,7 @@
-import { enclosingTest } from '../lib/tests.js';
+import { enclosingTest, isLetDefinition } from '../lib/tests.js';
+
+// A `for (let i = 0; …; i++)` counter is loop state, which no-control-flow-in-test reports.
+const isPlainLet = definition => isLetDefinition(definition) && definition.parent.parent.type !== 'ForStatement';
 
 export default {
     meta: {
@@ -13,9 +16,10 @@ export default {
                 for (const scope of context.sourceCode.scopeManager.scopes) {
                     for (const variable of scope.variables) {
                         const definition = variable.defs[0];
-                        // A `for (let i = 0; …; i++)` counter is loop state, which no-control-flow-in-test reports.
-                        if (definition?.type !== 'Variable' || definition.parent.kind !== 'let' || definition.parent.parent.type === 'ForStatement' || !enclosingTest(context, definition.name)) continue;
-                        if (variable.references.some(reference => reference.isWrite() && !reference.init)) {
+                        const isTestLet = isPlainLet(definition) && enclosingTest(context, definition.name);
+                        if (!isTestLet) continue;
+                        const isReassigned = variable.references.some(reference => reference.isWrite() && !reference.init);
+                        if (isReassigned) {
                             context.report({ node: definition.name, messageId: 'reassigned', data: { name: variable.name } });
                         }
                     }

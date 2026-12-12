@@ -8,13 +8,17 @@ const NETWORK_CONTROLS = [
     /\bmsw\b|\bnock\b/,
 ];
 const hasNetworkStub = text => NETWORK_CONTROLS.some(control => control.test(text));
+const GLOBAL_CLIENTS = new Set(['fetch', 'axios']);
+const NODE_CLIENTS = new Set(['http', 'https']);
+const NODE_METHODS = new Set(['get', 'request']);
+const ABSOLUTE_URL = /^https?:\/\//;
 
 /** `fetch(`, `axios(`, `axios.get(`, `http.get(`, `https.request(`. */
 function isNetworkCallee(callee) {
-    if (callee.type === 'Identifier') return ['fetch', 'axios'].includes(callee.name);
+    if (callee.type === 'Identifier') return GLOBAL_CLIENTS.has(callee.name);
     if (callee.type !== 'MemberExpression') return false;
     const object = callee.object.name;
-    return object === 'axios' || (['http', 'https'].includes(object) && ['get', 'request'].includes(callee.property.name));
+    return object === 'axios' || (NODE_CLIENTS.has(object) && NODE_METHODS.has(callee.property.name));
 }
 
 function urlText(node) {
@@ -33,10 +37,15 @@ export default {
         schema: [],
     },
     create(context) {
-        if (isPlaywright(context) || hasNetworkStub(codeText(context.sourceCode))) return {};
+        if (isPlaywright(context)) return {};
+        const code = codeText(context.sourceCode);
+        if (hasNetworkStub(code)) return {};
         return {
             CallExpression(node) {
-                if (isNetworkCallee(node.callee) && /^https?:\/\//.test(urlText(node.arguments[0])) && enclosingTest(context, node)) {
+                if (!isNetworkCallee(node.callee)) return;
+                const url = urlText(node.arguments[0]);
+                const isReported = ABSOLUTE_URL.test(url) && enclosingTest(context, node);
+                if (isReported) {
                     context.report({ node, messageId: 'network' });
                 }
             },

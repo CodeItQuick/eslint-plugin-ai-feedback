@@ -1,7 +1,11 @@
 import { callbackOf, isTestCall } from '../lib/tests.js';
 
 /** `expect`, `assert`, `nodeAssert`, or a helper named for one, such as `expectSaved`. */
-const isAssertionName = (name = '') => /^(?:expect|assert)\w*$/.test(name) || /\wAssert$/.test(name);
+const ASSERTION_PREFIX = /^(?:expect|assert)\w*$/;
+const ASSERT_SUFFIX = /\wAssert$/;
+const isAssertionName = (name = '') => ASSERTION_PREFIX.test(name) || ASSERT_SUFFIX.test(name);
+
+const isTestWithBody = node => isTestCall(node) && callbackOf(node);
 
 /** Each name in a callee chain: `sinon.assert.calledWith` gives calledWith, assert and sinon. */
 function calleeNames(callee) {
@@ -23,15 +27,19 @@ export default {
     create(context) {
         const asserted = new Set();
         const markTests = node => {
-            for (const ancestor of context.sourceCode.getAncestors(node)) if (isTestCall(ancestor)) asserted.add(ancestor);
+            const ancestors = context.sourceCode.getAncestors(node);
+            for (const ancestor of ancestors) if (isTestCall(ancestor)) asserted.add(ancestor);
         };
         return {
             CallExpression(node) {
-                if (calleeNames(node.callee).some(name => isAssertionName(name))) markTests(node);
+                const names = calleeNames(node.callee);
+                const isAssertion = names.some(name => isAssertionName(name));
+                if (isAssertion) markTests(node);
             },
             'MemberExpression[property.name="should"]': markTests,
             'CallExpression:exit'(node) {
-                if (isTestCall(node) && callbackOf(node) && !asserted.has(node)) context.report({ node, messageId: 'unasserted' });
+                const isUnasserted = isTestWithBody(node) && !asserted.has(node);
+                if (isUnasserted) context.report({ node, messageId: 'unasserted' });
             },
         };
     },
