@@ -16,11 +16,21 @@ import { ESLint } from 'eslint';
 import tsParser from '@typescript-eslint/parser';
 import plugin from '../../index.js';
 
+const isFilled = line => line.trim() !== '';
+const indentOf = line => line.match(/^ */)[0].length;
+
 /** A code block written indented in a case file, with the common indent removed. */
 export function code([text]) {
-    const lines = text.replace(/^\n/, '').trimEnd().split('\n');
-    const indent = Math.min(...lines.filter(line => line.trim()).map(line => line.match(/^ */)[0].length));
-    return `${lines.map(line => line.slice(indent)).join('\n')}\n`;
+    const trimmed = text.replace(/^\n/, '');
+    const block = trimmed.trimEnd();
+    const lines = block.split('\n');
+    const filled = lines.filter(isFilled);
+    const indents = filled.map(indentOf);
+    const indent = Math.min(...indents);
+    const dedent = line => line.slice(indent);
+    const dedented = lines.map(dedent);
+    const joined = dedented.join('\n');
+    return `${joined}\n`;
 }
 
 /** One spec file, `spec.test.ts`, holding the code block. */
@@ -67,17 +77,42 @@ const KINDS = {
 /** These kinds are reported by file, with no line. */
 const BY_FILE = new Set(['copied', 'sameName']);
 
+const byText = (a, b) => a.localeCompare(b);
+
 /**
- * Each expected finding as `kind file:line`, or `kind file` for a finding by file.
+ * The expected findings of one entry of `kind`.
  * A copy of a test body is expected at each place after the first, where ESLint reports it.
  */
+function findingsOf(kind, entry) {
+    if (kind === 'twice') {
+        const listed = entry.replace(/^same test body at /, '');
+        const places = listed.split(', ');
+        const copies = places.slice(1);
+        const found = copies.map(place => `${kind} ${place}`);
+        return found;
+    }
+    if (BY_FILE.has(kind)) {
+        const [, listed] = entry.split(' — ', 2);
+        const files = listed.split(', ');
+        const found = files.map(file => `${kind} ${file}`);
+        return found;
+    }
+    const [, file, line] = entry.match(/^(\S+?):(\d+): /);
+    return [`${kind} ${file}:${line}`];
+}
+
+/** Each expected finding as `kind file:line`, or `kind file` for a finding by file, sorted. */
 function expectedFindings(findings) {
-    return Object.entries(findings).flatMap(([kind, entries]) => entries.flatMap(entry => {
-        if (kind === 'twice') return entry.replace(/^same test body at /, '').split(', ').slice(1).map(place => `${kind} ${place}`);
-        if (BY_FILE.has(kind)) return entry.split(' — ', 2)[1].split(', ').map(file => `${kind} ${file}`);
-        const [, file, line] = entry.match(/^(\S+?):(\d+): /);
-        return `${kind} ${file}:${line}`;
-    })).toSorted((a, b) => a.localeCompare(b));
+    const byKind = Object.entries(findings);
+    const all = [];
+    for (const [kind, entries] of byKind) {
+        for (const entry of entries) {
+            const found = findingsOf(kind, entry);
+            all.push(...found);
+        }
+    }
+    const sorted = all.toSorted(byText);
+    return sorted;
 }
 
 const configFor = info => [
@@ -92,33 +127,70 @@ const configFor = info => [
 /** The roots in the case's `.claude/writing-tests/config.json`, which a run with no path lints. */
 function defaultRoots(folder) {
     const config = nodePath.join(folder, '.claude', 'writing-tests', 'config.json');
-    return statSync(config, { throwIfNoEntry: false }) ? JSON.parse(readFileSync(config, 'utf8')).roots : ['.'];
+    const stat = statSync(config, { throwIfNoEntry: false });
+    if (!stat) return ['.'];
+    const text = readFileSync(config, 'utf8');
+    const { roots } = JSON.parse(text);
+    return roots;
 }
 
 /** Writes `files` into a fresh folder, which the test context removes afterwards. */
 function folderWith(context, files) {
-    const folder = mkdtempSync(nodePath.join(tmpdir(), 'ai-feedback-'));
-    context.after(() => rmSync(folder, { recursive: true }));
-    for (const [name, source] of Object.entries(files)) {
-        mkdirSync(nodePath.dirname(nodePath.join(folder, name)), { recursive: true });
-        writeFileSync(nodePath.join(folder, name), source);
+    const temporary = tmpdir();
+    const prefix = nodePath.join(temporary, 'ai-feedback-');
+    const folder = mkdtempSync(prefix);
+    const remove = () => rmSync(folder, { recursive: true });
+    context.after(remove);
+    const entries = Object.entries(files);
+    for (const [name, source] of entries) {
+        const target = nodePath.join(folder, name);
+        const parent = nodePath.dirname(target);
+        mkdirSync(parent, { recursive: true });
+        writeFileSync(target, source);
     }
     return folder;
 }
 
-async function lint(folder, flags, paths) {
-    const eslint = new ESLint({ cwd: folder, overrideConfigFile: true, overrideConfig: configFor(flags.includes('--info')), errorOnUnmatchedPattern: false });
-    const results = await eslint.lintFiles(paths.length > 0 ? paths : defaultRoots(folder));
-    const findings = results.flatMap(result => result.messages.map(message => {
-        const file = nodePath.relative(folder, result.filePath).replaceAll('\\', '/');
-        const rule = message.ruleId?.replace('ai-feedback/writing-tests/', '');
-        const kind = KINDS[`${rule}/${message.messageId}`] ?? KINDS[rule] ?? `unmapped(${message.ruleId}: ${message.message})`;
-        return BY_FILE.has(kind) ? `${kind} ${file}` : `${kind} ${file}:${message.line}`;
-    })).toSorted((a, b) => a.localeCompare(b));
-    return { status: results.some(result => result.errorCount > 0) ? 1 : 0, findings };
+/** The kind of a lint message, by its rule, or by its rule and message ID. */
+function kindOf(message) {
+    const rule = message.ruleId?.replace('ai-feedback/writing-tests/', '');
+    return KINDS[`${rule}/${message.messageId}`] ?? KINDS[rule] ?? `unmapped(${message.ruleId}: ${message.message})`;
 }
 
-/** One case: the plugin's result on `files`, linted at `paths`, is `expected`. `--info` in `flags` adds the info rules. */
-export function check(title, files, expected, flags = [], paths = ['.']) {
-    it(title, async context => assert.deepEqual(await lint(folderWith(context, files), flags, paths), expected));
+const hasError = result => result.errorCount > 0;
+
+async function lint(folder, flags, paths) {
+    const info = flags.includes('--info');
+    const overrideConfig = configFor(info);
+    const eslint = new ESLint({ cwd: folder, overrideConfigFile: true, overrideConfig, errorOnUnmatchedPattern: false });
+    const targets = paths.length > 0 ? paths : defaultRoots(folder);
+    const results = await eslint.lintFiles(targets);
+    const findings = [];
+    for (const result of results) {
+        const relative = nodePath.relative(folder, result.filePath);
+        const file = relative.replaceAll('\\', '/');
+        for (const message of result.messages) {
+            const kind = kindOf(message);
+            const place = BY_FILE.has(kind) ? file : `${file}:${message.line}`;
+            const finding = `${kind} ${place}`;
+            findings.push(finding);
+        }
+    }
+    const sorted = findings.toSorted(byText);
+    const failed = results.some(hasError);
+    const status = failed ? 1 : 0;
+    return { status, findings: sorted };
+}
+
+/**
+ * One case. `caseOf` returns `{ files, expected }`: the plugin's result on `files`, linted at `paths`, is `expected`.
+ * `--info` in `flags` adds the info rules.
+ */
+export function check(title, caseOf, flags = [], paths = ['.']) {
+    it(title, async context => {
+        const { files, expected } = caseOf();
+        const folder = folderWith(context, files);
+        const result = await lint(folder, flags, paths);
+        assert.deepEqual(result, expected);
+    });
 }

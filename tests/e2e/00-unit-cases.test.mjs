@@ -20,19 +20,75 @@ describe('validator unit cases', () => {
         'while': ['while (more()) next();\nexpect(a).toBe(1);', { status: 1, findings: ['controlFlow s.test.ts:2'] }],
         'forEach': ['xs.forEach(x => expect(x).toBe(1));', { status: 1, findings: ['controlFlow s.test.ts:2'] }],
     };
-    for (const [name, [body, expected]] of Object.entries(CONTROL_FLOW)) check(`${name} inside a test body`, one(inTest(body)), expected);
+    const controlFlowCases = Object.entries(CONTROL_FLOW);
+    for (const [name, [body, expected]] of controlFlowCases) {
+        const title = `${name} inside a test body`;
+        check(title, () => {
+            const source = inTest(body);
+            const files = one(source);
+            return { files, expected };
+        });
+    }
 
-    check('an if and its else', one(inTest('if (ready) go();\nelse stop();\nexpect(a).toBe(1);')), { status: 1, findings: ['controlFlow s.test.ts:2', 'controlFlow s.test.ts:3'] });
-    check('a loop in a describe body around the tests', one("describe('banks', () => {\n    for (const bank of banks) {\n        it(bank.name, () => { expect(bank).toBe(1); });\n    }\n});\n"), { status: 0, findings: [] });
-    check('control flow in a module-level helper', one('function answer(question) {\n    if (question.likert) return 3;\n    return 0;\n}\n' + inTest('expect(answer(q)).toBe(0);')), { status: 0, findings: ['helper s.test.ts:2'] });
-    check('a typed arrow helper', one('const choose: Strategy = question => question.likert ? 3 : 0;\n'), { status: 0, findings: ['helper s.test.ts:1'] });
-    check('an object type on a helper parameter', one('function order(ordered: ReadonlyArray<{ factor: string }>) {\n    if (ordered.length) return 1;\n}\n'), { status: 0, findings: ['helper s.test.ts:2'] });
-    check('keywords inside comments and strings', one(inTest("// if (x) this would branch\nexpect(label).toBe('if (x) or y || z');")), { status: 0, findings: [] });
-    check('a Playwright body after a destructured parameter', one("test('opens', async ({ page }) => {\n    if (await page.isVisible()) await expect(page).toHaveTitle('x');\n});\n"), { status: 1, findings: ['controlFlow s.test.ts:2'] });
-    check('a test with a function callback', one("it('opens', function () {\n    if (open) expect(a).toBe(1);\n});\n"), { status: 1, findings: ['controlFlow s.test.ts:2'] });
-    check('a test with an expression body', one("it('scores', () => expect(a || b).toBe(1));\n"), { status: 1, findings: ['controlFlow s.test.ts:1'] });
-    check('a regex .test( call', one(inTest('expect(/^Maps/.test(description)).toBe(true);')), { status: 0, findings: [] });
-    check('test.skip with a condition inside a test', one("test('a survey', async ({ page }) => {\n    test.skip(likert === undefined, 'no survey');\n    await expect(page).toHaveTitle('x');\n});\n"), { status: 0, findings: [] });
+    check('an if and its else', () => {
+        const source = inTest('if (ready) go();\nelse stop();\nexpect(a).toBe(1);');
+        const files = one(source);
+        const expected = { status: 1, findings: ['controlFlow s.test.ts:2', 'controlFlow s.test.ts:3'] };
+        return { files, expected };
+    });
+    check('a loop in a describe body around the tests', () => {
+        const files = one("describe('banks', () => {\n    for (const bank of banks) {\n        it(bank.name, () => { expect(bank).toBe(1); });\n    }\n});\n");
+        const expected = { status: 0, findings: [] };
+        return { files, expected };
+    });
+    check('control flow in a module-level helper', () => {
+        const value = 'function answer(question) {\n    if (question.likert) return 3;\n    return 0;\n}\n' + inTest('expect(answer(q)).toBe(0);');
+        const files = one(value);
+        const expected = { status: 0, findings: ['helper s.test.ts:2'] };
+        return { files, expected };
+    });
+    check('a typed arrow helper', () => {
+        const files = one('const choose: Strategy = question => question.likert ? 3 : 0;\n');
+        const expected = { status: 0, findings: ['helper s.test.ts:1'] };
+        return { files, expected };
+    });
+    check('an object type on a helper parameter', () => {
+        const files = one('function order(ordered: ReadonlyArray<{ factor: string }>) {\n    if (ordered.length) return 1;\n}\n');
+        const expected = { status: 0, findings: ['helper s.test.ts:2'] };
+        return { files, expected };
+    });
+    check('keywords inside comments and strings', () => {
+        const source = inTest("// if (x) this would branch\nexpect(label).toBe('if (x) or y || z');");
+        const files = one(source);
+        const expected = { status: 0, findings: [] };
+        return { files, expected };
+    });
+    check('a Playwright body after a destructured parameter', () => {
+        const files = one("test('opens', async ({ page }) => {\n    if (await page.isVisible()) await expect(page).toHaveTitle('x');\n});\n");
+        const expected = { status: 1, findings: ['controlFlow s.test.ts:2'] };
+        return { files, expected };
+    });
+    check('a test with a function callback', () => {
+        const files = one("it('opens', function () {\n    if (open) expect(a).toBe(1);\n});\n");
+        const expected = { status: 1, findings: ['controlFlow s.test.ts:2'] };
+        return { files, expected };
+    });
+    check('a test with an expression body', () => {
+        const files = one("it('scores', () => expect(a || b).toBe(1));\n");
+        const expected = { status: 1, findings: ['controlFlow s.test.ts:1'] };
+        return { files, expected };
+    });
+    check('a regex .test( call', () => {
+        const source = inTest('expect(/^Maps/.test(description)).toBe(true);');
+        const files = one(source);
+        const expected = { status: 0, findings: [] };
+        return { files, expected };
+    });
+    check('test.skip with a condition inside a test', () => {
+        const files = one("test('a survey', async ({ page }) => {\n    test.skip(likert === undefined, 'no survey');\n    await expect(page).toHaveTitle('x');\n});\n");
+        const expected = { status: 0, findings: [] };
+        return { files, expected };
+    });
 
     const WEAK = {
         'toBeDefined()': ['expect(session).toBeDefined();', { status: 0, findings: ['weak s.test.ts:2'] }],
@@ -42,26 +98,95 @@ describe('validator unit cases', () => {
         'length > 0': ['expect(list.length).toBeGreaterThan(0);', { status: 0, findings: ['weak s.test.ts:2'] }],
         'chai ok/exist': ['expect(session).to.be.ok;', { status: 0, findings: ['weak s.test.ts:2'] }],
     };
-    for (const [name, [line, expected]] of Object.entries(WEAK)) check(`weak: ${name}`, one(inTest(line)), expected);
+    const weakCases = Object.entries(WEAK);
+    for (const [name, [line, expected]] of weakCases) {
+        const title = `weak: ${name}`;
+        check(title, () => {
+            const source = inTest(line);
+            const files = one(source);
+            return { files, expected };
+        });
+    }
 
     const AMBIENT = {
         'Date.now()': ['session.createdAt = Date.now();\nexpect(store.size).toBe(1);', { status: 1, findings: ['ambient s.test.ts:2'] }],
         'new Date()': ['session.createdAt = new Date();\nexpect(store.size).toBe(1);', { status: 1, findings: ['ambient s.test.ts:2'] }],
         'Math.random()': ['const pick = Math.random();\nexpect(store.size).toBe(1);', { status: 1, findings: ['ambient s.test.ts:2'] }],
     };
-    for (const [name, [body, expected]] of Object.entries(AMBIENT)) check(`ambient: ${name}`, one(inTest(body)), expected);
+    const ambientCases = Object.entries(AMBIENT);
+    for (const [name, [body, expected]] of ambientCases) {
+        const title = `ambient: ${name}`;
+        check(title, () => {
+            const source = inTest(body);
+            const files = one(source);
+            return { files, expected };
+        });
+    }
 
-    check('the clock under fake timers', one('beforeEach(() => vi.useFakeTimers());\n' + inTest('session.createdAt = Date.now();\nexpect(store.size).toBe(1);')), { status: 1, findings: ['leak s.test.ts:1'] });
-    check('a fixed date', one(inTest("session.createdAt = new Date('2026-11-01');\nexpect(store.size).toBe(1);")), { status: 0, findings: [] });
-    check('the random draw under a spy', one("beforeEach(() => vi.spyOn(Math, 'random').mockReturnValue(0));\n" + inTest('const pick = Math.random();\nexpect(pick).toBe(0);')), { status: 1, findings: ['leak s.test.ts:1'] });
-    check('fake timers and the random draw', one('beforeEach(() => vi.useFakeTimers());\n' + inTest('const pick = Math.random();\nexpect(store.size).toBe(1);')), { status: 1, findings: ['ambient s.test.ts:3', 'leak s.test.ts:1'] });
-    check('ambient state outside a test', one('const STARTED = Date.now();\n' + inTest('expect(STARTED).toBe(1);')), { status: 0, findings: [] });
-    check('waitForTimeout inside a test', one("test('answers', async ({ page }) => {\n    await page.waitForTimeout(600);\n    await expect(page).toHaveTitle('x');\n});\n"), { status: 1, findings: ['sleep s.test.ts:2'] });
-    check('setTimeout inside a test', one(inTest('await new Promise(resolve => setTimeout(resolve, 1_500));\nexpect(a).toBe(1);')), { status: 1, findings: ['sleep s.test.ts:2'] });
-    check('setTimeout under fake timers', one('beforeEach(() => vi.useFakeTimers());\n' + inTest('setTimeout(tick, 1_000);\nexpect(a).toBe(1);')), { status: 1, findings: ['leak s.test.ts:1'] });
-    check('waitForTimeout under fake timers', one("beforeEach(() => vi.useFakeTimers());\ntest('answers', async ({ page }) => {\n    await page.waitForTimeout(600);\n    await expect(page).toHaveTitle('x');\n});\n"), { status: 1, findings: ['leak s.test.ts:1', 'sleep s.test.ts:3'] });
-    check('a test with no assertion', one(inTest('store.create(1);')), { status: 1, findings: ['unasserted s.test.ts:1'] });
-    check('an assertion word in a comment', one(inTest('// expect(a).toBe(1)\nstore.create(1);')), { status: 1, findings: ['unasserted s.test.ts:1'] });
+    check('the clock under fake timers', () => {
+        const value = 'beforeEach(() => vi.useFakeTimers());\n' + inTest('session.createdAt = Date.now();\nexpect(store.size).toBe(1);');
+        const files = one(value);
+        const expected = { status: 1, findings: ['leak s.test.ts:1'] };
+        return { files, expected };
+    });
+    check('a fixed date', () => {
+        const source = inTest("session.createdAt = new Date('2026-11-01');\nexpect(store.size).toBe(1);");
+        const files = one(source);
+        const expected = { status: 0, findings: [] };
+        return { files, expected };
+    });
+    check('the random draw under a spy', () => {
+        const value = "beforeEach(() => vi.spyOn(Math, 'random').mockReturnValue(0));\n" + inTest('const pick = Math.random();\nexpect(pick).toBe(0);');
+        const files = one(value);
+        const expected = { status: 1, findings: ['leak s.test.ts:1'] };
+        return { files, expected };
+    });
+    check('fake timers and the random draw', () => {
+        const value = 'beforeEach(() => vi.useFakeTimers());\n' + inTest('const pick = Math.random();\nexpect(store.size).toBe(1);');
+        const files = one(value);
+        const expected = { status: 1, findings: ['ambient s.test.ts:3', 'leak s.test.ts:1'] };
+        return { files, expected };
+    });
+    check('ambient state outside a test', () => {
+        const value = 'const STARTED = Date.now();\n' + inTest('expect(STARTED).toBe(1);');
+        const files = one(value);
+        const expected = { status: 0, findings: [] };
+        return { files, expected };
+    });
+    check('waitForTimeout inside a test', () => {
+        const files = one("test('answers', async ({ page }) => {\n    await page.waitForTimeout(600);\n    await expect(page).toHaveTitle('x');\n});\n");
+        const expected = { status: 1, findings: ['sleep s.test.ts:2'] };
+        return { files, expected };
+    });
+    check('setTimeout inside a test', () => {
+        const source = inTest('await new Promise(resolve => setTimeout(resolve, 1_500));\nexpect(a).toBe(1);');
+        const files = one(source);
+        const expected = { status: 1, findings: ['sleep s.test.ts:2'] };
+        return { files, expected };
+    });
+    check('setTimeout under fake timers', () => {
+        const value = 'beforeEach(() => vi.useFakeTimers());\n' + inTest('setTimeout(tick, 1_000);\nexpect(a).toBe(1);');
+        const files = one(value);
+        const expected = { status: 1, findings: ['leak s.test.ts:1'] };
+        return { files, expected };
+    });
+    check('waitForTimeout under fake timers', () => {
+        const files = one("beforeEach(() => vi.useFakeTimers());\ntest('answers', async ({ page }) => {\n    await page.waitForTimeout(600);\n    await expect(page).toHaveTitle('x');\n});\n");
+        const expected = { status: 1, findings: ['leak s.test.ts:1', 'sleep s.test.ts:3'] };
+        return { files, expected };
+    });
+    check('a test with no assertion', () => {
+        const source = inTest('store.create(1);');
+        const files = one(source);
+        const expected = { status: 1, findings: ['unasserted s.test.ts:1'] };
+        return { files, expected };
+    });
+    check('an assertion word in a comment', () => {
+        const source = inTest('// expect(a).toBe(1)\nstore.create(1);');
+        const files = one(source);
+        const expected = { status: 1, findings: ['unasserted s.test.ts:1'] };
+        return { files, expected };
+    });
 
     const ASSERTING = {
         'expect': ['expect(a).toBe(1);', { status: 0, findings: [] }],
@@ -70,7 +195,15 @@ describe('validator unit cases', () => {
         'a helper named for an assertion': ['expectScore(page, 3);', { status: 0, findings: [] }],
         'chai should': ['a.should.equal(1);', { status: 0, findings: [] }],
     };
-    for (const [name, [body, expected]] of Object.entries(ASSERTING)) check(`asserts with ${name}`, one(inTest(body)), expected);
+    const assertingCases = Object.entries(ASSERTING);
+    for (const [name, [body, expected]] of assertingCases) {
+        const title = `asserts with ${name}`;
+        check(title, () => {
+            const source = inTest(body);
+            const files = one(source);
+            return { files, expected };
+        });
+    }
 
     const FOLDED = [
         ['expect(a === b).toBe(true);', { status: 1, findings: ['folded s.test.ts:2'] }],
@@ -85,28 +218,85 @@ describe('validator unit cases', () => {
         ['expect(a === b).toEqual(answer);', { status: 0, findings: [] }],
         ["assert.equal(total, 3, 'a < b');", { status: 0, findings: [] }],
     ];
-    for (const [line, expected] of FOLDED) check(`folded or not: ${line}`, one(inTest(line)), expected);
+    for (const [line, expected] of FOLDED) {
+        const title = `folded or not: ${line}`;
+        check(title, () => {
+            const source = inTest(line);
+            const files = one(source);
+            return { files, expected };
+        });
+    }
 
-    check('one test body written twice', one("it('first', () => {\n    expect(a).toBe(1);\n});\nit('second', () => {\n    expect(a).toBe(1); // the same\n});\n"), { status: 1, findings: ['twice s.test.ts:4'] });
-    check('two test bodies that differ in a literal', one("it('first', () => {\n    expect(a).toBe('x');\n});\nit('second', () => {\n    expect(a).toBe('y');\n});\n"), { status: 0, findings: [] });
-    check('one test body in two files', { 'agile.test.ts': inTest('expect(bank).toHaveLength(400);'), 'devops.test.ts': inTest('expect(bank).toHaveLength(400);') }, { status: 0, findings: [] });
-    check('a helper renamed in its second spec file', {
-        'a.test.ts': 'function startQuiz(page) {\n    return page.click("#start");\n}\n',
-        'b.test.ts': 'function beginQuiz(page) {\n    // the same, renamed\n    return page.click("#start");\n}\n',
-    }, { status: 1, findings: ['copied a.test.ts', 'copied b.test.ts'] });
-    check('a constant that differs only in its string', { 'a.test.ts': "const HOST = 'http://a';\n", 'b.test.ts': "const HOST = 'http://b';\n" }, { status: 0, findings: [] });
-    check('a constant computed from imports', {
-        'a.test.js': 'const require = createRequire(import.meta.url);\nconst bank = [...juniorQuestions];\n',
-        'b.test.js': 'const require = createRequire(import.meta.url);\nconst bank = [...juniorQuestions];\n',
-    }, { status: 0, findings: [] });
-    check('one helper name with two bodies', {
-        'a.test.js': 'async function sit(count) {\n    return count;\n}\n',
-        'b.test.js': 'async function sit(playerId, count) {\n    return [playerId, count];\n}\n',
-    }, { status: 0, findings: ['sameName a.test.js', 'sameName b.test.js'] });
-    check('an expected value imported from src and from support', one("import { LIMIT } from '../src/caps.js';\nimport { HOST } from './support/api';\n" + inTest('expect(cap).toBe(LIMIT);\nexpect(url).toBe(HOST);')), { status: 1, findings: ['importedExpected s.test.ts:4'] });
-    check('a camelCase import as the expected value', one("import { backendTrack } from '../src/role-track.js';\n" + inTest('expect(track).toBe(backendTrack);')), { status: 0, findings: [] });
-    check('a local literal const and an object const', one('const SITTING = 99;\nconst SAVED = { id: 1 };\n' + inTest('expect(total).toBe(SITTING);\nexpect(read).toEqual(SAVED);')), { status: 0, findings: ['namedLiteral s.test.ts:4'] });
-    check('a chai boolean that collapses a call', one(inTest('expect(ids.some(id => id > 1)).to.eq(true);')), { status: 0, findings: ['weak s.test.ts:2'] });
+    check('one test body written twice', () => {
+        const files = one("it('first', () => {\n    expect(a).toBe(1);\n});\nit('second', () => {\n    expect(a).toBe(1); // the same\n});\n");
+        const expected = { status: 1, findings: ['twice s.test.ts:4'] };
+        return { files, expected };
+    });
+    check('two test bodies that differ in a literal', () => {
+        const files = one("it('first', () => {\n    expect(a).toBe('x');\n});\nit('second', () => {\n    expect(a).toBe('y');\n});\n");
+        const expected = { status: 0, findings: [] };
+        return { files, expected };
+    });
+    check('one test body in two files', () => {
+        const agileSource = inTest('expect(bank).toHaveLength(400);');
+        const devopsSource = inTest('expect(bank).toHaveLength(400);');
+        const files = { 'agile.test.ts': agileSource, 'devops.test.ts': devopsSource };
+        const expected = { status: 0, findings: [] };
+        return { files, expected };
+    });
+    check('a helper renamed in its second spec file', () => {
+        const files = {
+            'a.test.ts': 'function startQuiz(page) {\n    return page.click("#start");\n}\n',
+            'b.test.ts': 'function beginQuiz(page) {\n    // the same, renamed\n    return page.click("#start");\n}\n',
+        };
+        const expected = { status: 1, findings: ['copied a.test.ts', 'copied b.test.ts'] };
+        return { files, expected };
+    });
+    check('a constant that differs only in its string', () => {
+        const files = { 'a.test.ts': "const HOST = 'http://a';\n", 'b.test.ts': "const HOST = 'http://b';\n" };
+        const expected = { status: 0, findings: [] };
+        return { files, expected };
+    });
+    check('a constant computed from imports', () => {
+        const files = {
+            'a.test.js': 'const require = createRequire(import.meta.url);\nconst bank = [...juniorQuestions];\n',
+            'b.test.js': 'const require = createRequire(import.meta.url);\nconst bank = [...juniorQuestions];\n',
+        };
+        const expected = { status: 0, findings: [] };
+        return { files, expected };
+    });
+    check('one helper name with two bodies', () => {
+        const files = {
+            'a.test.js': 'async function sit(count) {\n    return count;\n}\n',
+            'b.test.js': 'async function sit(playerId, count) {\n    return [playerId, count];\n}\n',
+        };
+        const expected = { status: 0, findings: ['sameName a.test.js', 'sameName b.test.js'] };
+        return { files, expected };
+    });
+    check('an expected value imported from src and from support', () => {
+        const value = "import { LIMIT } from '../src/caps.js';\nimport { HOST } from './support/api';\n" + inTest('expect(cap).toBe(LIMIT);\nexpect(url).toBe(HOST);');
+        const files = one(value);
+        const expected = { status: 1, findings: ['importedExpected s.test.ts:4'] };
+        return { files, expected };
+    });
+    check('a camelCase import as the expected value', () => {
+        const value = "import { backendTrack } from '../src/role-track.js';\n" + inTest('expect(track).toBe(backendTrack);');
+        const files = one(value);
+        const expected = { status: 0, findings: [] };
+        return { files, expected };
+    });
+    check('a local literal const and an object const', () => {
+        const value = 'const SITTING = 99;\nconst SAVED = { id: 1 };\n' + inTest('expect(total).toBe(SITTING);\nexpect(read).toEqual(SAVED);');
+        const files = one(value);
+        const expected = { status: 0, findings: ['namedLiteral s.test.ts:4'] };
+        return { files, expected };
+    });
+    check('a chai boolean that collapses a call', () => {
+        const source = inTest('expect(ids.some(id => id > 1)).to.eq(true);');
+        const files = one(source);
+        const expected = { status: 0, findings: ['weak s.test.ts:2'] };
+        return { files, expected };
+    });
 
     const FAILING_FILES = {
         'control flow': [inTest('if (a) expect(a).toBe(1);'), { status: 1, findings: ['controlFlow s.test.ts:2'] }],
@@ -116,10 +306,26 @@ describe('validator unit cases', () => {
         'a folded comparison': [inTest('expect(a === b).toBe(true);'), { status: 1, findings: ['folded s.test.ts:2'] }],
         'a test written twice': [inTest('expect(a).toBe(1);') + inTest('expect(a).toBe(1);'), { status: 1, findings: ['twice s.test.ts:4'] }],
     };
-    for (const [name, [source, expected]] of Object.entries(FAILING_FILES)) check(`a file with ${name}`, one(source), expected);
-    check('a helper copied into two spec files', {
-        'a.test.ts': 'function startQuiz(page) {\n    return page.click("#start");\n}\n',
-        'b.test.ts': 'function startQuiz(page) {\n    return page.click("#start");\n}\n',
-    }, { status: 1, findings: ['copied a.test.ts', 'copied b.test.ts'] });
-    check('a clean file with a weak assertion', one(inTest('expect(session).toBeDefined();')), { status: 0, findings: ['weak s.test.ts:2'] });
+    const failingFileCases = Object.entries(FAILING_FILES);
+    for (const [name, [source, expected]] of failingFileCases) {
+        const title = `a file with ${name}`;
+        check(title, () => {
+            const files = one(source);
+            return { files, expected };
+        });
+    }
+    check('a helper copied into two spec files', () => {
+        const files = {
+            'a.test.ts': 'function startQuiz(page) {\n    return page.click("#start");\n}\n',
+            'b.test.ts': 'function startQuiz(page) {\n    return page.click("#start");\n}\n',
+        };
+        const expected = { status: 1, findings: ['copied a.test.ts', 'copied b.test.ts'] };
+        return { files, expected };
+    });
+    check('a clean file with a weak assertion', () => {
+        const source = inTest('expect(session).toBeDefined();');
+        const files = one(source);
+        const expected = { status: 0, findings: ['weak s.test.ts:2'] };
+        return { files, expected };
+    });
 });
