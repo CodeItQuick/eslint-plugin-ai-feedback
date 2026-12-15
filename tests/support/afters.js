@@ -24,7 +24,7 @@ function cwdOf(example) {
     return folder;
 }
 
-/** Each finding of the rules on `code`, one line each. */
+/** Each finding of the rules on `code`: its short rule ID, and one line that names it. */
 function findingsIn(code, rules, example) {
     const { filename = DEFAULT_FILENAME, languageOptions } = example;
     const cwd = cwdOf(example);
@@ -34,16 +34,51 @@ function findingsIn(code, rules, example) {
     const config = { files: ['**'], plugins: { 'ai-feedback': plugin }, rules, languageOptions: language, linterOptions };
     const linter = new Linter({ cwd });
     const messages = linter.verify(code, config, filename);
-    const findings = messages.map(message => `${message.ruleId} ${message.line}:${message.column} ${message.message}`);
+    const findings = messages.map(toFinding);
     return findings;
 }
 
-/** Asserts that the `after` of `example` gives no finding of any rule in `rules`. */
+function toFinding(message) {
+    const ruleId = message.ruleId ?? 'parse';
+    const rule = shortId(ruleId);
+    const text = `${message.ruleId} ${message.line}:${message.column} ${message.message}`;
+    return { rule, text };
+}
+
+/**
+ * The findings that `keeps` does not list, and the kept rules that gave no finding.
+ * Each entry of `keeps` accounts for one finding of its rule.
+ */
+export function unaccounted(findings, keeps) {
+    const unlisted = [...findings];
+    const stale = [];
+    for (const { rule } of keeps) {
+        const index = unlisted.findIndex(finding => finding.rule === rule);
+        if (index === -1) stale.push(rule);
+        else unlisted.splice(index, 1);
+    }
+    return { unlisted, stale };
+}
+
+const hasNoReason = keep => !keep.reason;
+
+/**
+ * Asserts that the `after` of `example` gives no finding of any rule in `rules`, except the findings in its `keeps`.
+ * A kept finding is one that its rule message says to keep, such as a helper loop that only drives the app.
+ */
 function assertPasses(name, example, rules) {
+    const { keeps = [] } = example;
     const findings = findingsIn(example.after, rules, example);
-    const listed = findings.join('\n');
+    const { unlisted, stale } = unaccounted(findings, keeps);
+    const texts = unlisted.map(finding => finding.text);
+    const listed = texts.join('\n');
     const failure = `${name} fails other rules of its config:\n${listed}`;
-    assert.deepEqual(findings, [], failure);
+    assert.deepEqual(texts, [], failure);
+    const staleFailure = `${name} keeps findings that its after does not give`;
+    assert.deepEqual(stale, [], staleFailure);
+    const unexplained = keeps.filter(hasNoReason);
+    const reasonFailure = `${name} keeps a finding with no reason`;
+    assert.deepEqual(unexplained, [], reasonFailure);
 }
 
 /** A rule ID without the plugin prefix and its config folder: `name-before-use`. */

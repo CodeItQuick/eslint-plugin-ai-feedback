@@ -117,6 +117,7 @@ export const cases = [
     },
     {
         source: 'https://github.com/walkframe/gridsheet/blob/c3f193d921683f56df34d3d107df0867d746537e/e2e/touch.spec.ts#L223',
+        keeps: [{ rule: 'no-weak-assertion', reason: 'The scroll distance of a swipe varies by device, so that the menu moved is the whole contract.' }],
         errors: ['unretried', 'unretried'],
         before: `${PW}test('scrolling the menu never scrolls the page beneath', async ({ page }) => {
             await swipe(page, cdp, [30, 500], [30, 300], 8);
@@ -125,8 +126,7 @@ export const cases = [
         });`,
         after: `${PW}test('scrolling the menu never scrolls the page beneath', async ({ page }) => {
             await swipe(page, cdp, [30, 500], [30, 300], 8);
-            // The scroll distance of a swipe varies by device, so the test knows only that the menu moved.
-            await expect.poll(() => page.locator('.gs-context-menu').evaluate((el) => el.scrollTop)).not.toBe(0);
+            await expect.poll(() => page.locator('.gs-context-menu').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
             await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
         });`,
     },

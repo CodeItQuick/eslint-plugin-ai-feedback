@@ -199,6 +199,7 @@ export const cases = [
     },
     {
         source: 'https://github.com/xjustloveux/open-4wd-signaling/blob/acaf9d2aff5cfb26f9f54815333f779df60dd90e/core/room.register.spec.ts#L131',
+        keeps: [{ rule: 'no-control-flow-in-helper', reason: 'The loop only fills the room, and the test asserts after it.' }],
         errors: ['imported', 'imported'],
         before: `import {
             ERR_ROOM_FULL,
@@ -217,12 +218,15 @@ export const cases = [
             ERR_ROOM_FULL,
             MAX_PEERS,
         } from './constants';
+        const fillRoom = async (state, peers) => {
+            for (let index = 0; index < peers; index++) {
+                state = (await register(state, index + 1, \`c\${index}\`)).result.state;
+            }
+            return state;
+        };
+
         it('房滿 64 人時第 65 人被拒，且錯誤碼為 room-full', async () => {
-            const joinNext = async (pending, _, index) => {
-                const joined = await register(await pending, index + 1, \`c\${index}\`);
-                return joined.result.state;
-            };
-            const full = await Array.from({ length: MAX_PEERS }).reduce(joinNext, Promise.resolve(emptyRoom('lobby')));
+            const full = await fillRoom(emptyRoom('lobby'), MAX_PEERS);
             expect(full.peers.size).toBe(64);
             const overflow = await register(full, 200, 'c-overflow');
             expect(overflow.result.state.peers.size).toBe(64);

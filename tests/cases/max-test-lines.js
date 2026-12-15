@@ -374,6 +374,7 @@ ${scenarioLoaderOnOneLine}
     {
         source: 'trivia-ai-characterization-tests/typescript/tests/game.test.ts:131',
         errors: ['long'],
+        keeps: [{ rule: 'no-control-flow-in-helper', reason: 'The loop only drives the game, and the test asserts after it.' }],
         before: `it('when two player game after enough correct answers should end game', () => {
         const consoleWrapper = new ConsoleWrapper();
         const game = new Game(consoleWrapper);
@@ -407,11 +408,12 @@ ${scenarioLoaderOnOneLine}
 
         expect(notAWinner).to.eq(false);
     });`,
-        after: `const answerOneCorrectly = game => {
-        game.roll(7);
-        game.wasCorrectlyAnswered();
+        after: `const answerCorrectly = (game, turns) => {
+        for (let turn = 0; turn < turns; turn++) {
+            game.roll(7);
+            game.wasCorrectlyAnswered();
+        }
     };
-    const answerCorrectly = (game, turns) => Array.from({ length: turns }, () => answerOneCorrectly(game));
 
     it('when two player game after enough correct answers should end game', () => {
         const consoleWrapper = new ConsoleWrapper();
@@ -429,6 +431,7 @@ ${scenarioLoaderOnOneLine}
     {
         source: 'trivia/typescript/tests/game.test.ts:154',
         errors: ['long'],
+        keeps: [{ rule: 'no-control-flow-in-helper', reason: 'The loop only drives the game, and the test asserts after it.' }],
         before: `it('when two player game after enough correct answers should end game', () => {
         const consoleWrapper = new ConsoleWrapper();
         const game = new Game(consoleWrapper);
@@ -473,12 +476,13 @@ ${scenarioLoaderOnOneLine}
 
         expect(winner).to.eq(true);
     });`,
-        after: `const playCorrectTurn = game => {
-        game.checkPenaltyBox(7);
-        game.correctAnswer();
-        game.rotatePlayer();
+        after: `const playCorrectTurns = (game, turns) => {
+        for (let turn = 0; turn < turns; turn++) {
+            game.checkPenaltyBox(7);
+            game.correctAnswer();
+            game.rotatePlayer();
+        }
     };
-    const playCorrectTurns = (game, turns) => Array.from({ length: turns }, () => playCorrectTurn(game));
 
     it('when two player game after enough correct answers should end game', () => {
         const consoleWrapper = new ConsoleWrapper();
