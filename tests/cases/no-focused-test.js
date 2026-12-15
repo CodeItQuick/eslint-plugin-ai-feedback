@@ -1,6 +1,6 @@
 /**
- * Focused tests from public repositories. Each `source` is the file before the commit that removed the `.only`,
- * and each `after` is that commit's version. Type annotations are stripped.
+ * Focused tests from public repositories. Each `source` is a file that holds the `.only`. Where a later commit removed it,
+ * `after` is that commit's version. Otherwise `after` removes the `.only` by hand. Type annotations are stripped.
  */
 export const cases = [
     {
@@ -269,5 +269,30 @@ export const cases = [
         describe('USPS', function () {
             this.timeout(10000);
         });`,
+    },
+    {
+        // MIT. Type annotations are stripped. The after also names the exact boolean, which no-weak-assertion asks for.
+        source: 'https://github.com/island-is/island.is/blob/26feadc565a3b206d66024e6cb5abc8281512a0e/libs/api/domains/assets/src/models/propertyDetail.model.spec.ts#L18',
+        errors: ['focused'],
+        before: `describe.only('PropertyDetail model', () => {
+    it('Owner should be allowed to acces data', async () => {
+      const property = {
+        nationalId: '1234',
+        ...MOCK_PROPERTY,
+      }
+      const context = { source: property }
+      expect(isPropertyOwner(context)).toBeTruthy()
+    })
+  })`,
+        after: `describe('PropertyDetail model', () => {
+    it('Owner should be allowed to acces data', async () => {
+      const property = {
+        nationalId: '1234',
+        ...MOCK_PROPERTY,
+      }
+      const context = { source: property }
+      expect(isPropertyOwner(context)).toBe(true)
+    })
+  })`,
     },
 ];
