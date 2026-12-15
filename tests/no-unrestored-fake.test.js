@@ -329,12 +329,14 @@ const valid = [
     'beforeEach(() => { vi.useFakeTimers(); }); afterEach(() => { vi.useRealTimers(); });',
     'it("x", () => { const s = vi.spyOn(a, "b"); }); afterAll(() => { vi.restoreAllMocks(); });',
     'const original = Math.random; it("x", () => { Math.random = () => 0; }); afterEach(() => { Math.random = original; });',
+    'it("x", () => { const spy = vi.spyOn(a, "b"); try { expect(run()).toBe(1); } finally { spy.mockRestore(); } });',
     ...examples.map(afterCase),
 ];
 
 const invalid = [
     { code: 'it("x", () => { vi.useFakeTimers(); expect(1).toBe(1); vi.useRealTimers(); });', errors: [{ messageId: 'leak' }] },
     { code: 'it("x", () => { sinon.stub(a, "b"); });', errors: 1 },
+    { code: 'it("x", () => { vi.spyOn(a, "b"); try { expect(run()).toBe(1); } catch { spy.mockRestore(); } });', errors: 1 },
     { code: 'it("x", () => { vi.stubEnv("A", "1"); }); afterEach(() => { vi.restoreAllMocks(); });', errors: 1 },
     ...examples.map(beforeCase),
 ];

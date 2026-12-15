@@ -146,6 +146,11 @@ export default {
                 const what = `${callee.object.name}.${callee.property.name}()`;
                 setups.push({ node, leak, what });
             },
+            // A `finally` block runs when an assertion fails, as an after-hook does.
+            'TryStatement > BlockStatement.finalizer'(node) {
+                const block = code.slice(...node.range);
+                hooks.push(block);
+            },
             'AssignmentExpression[left.object.name="Math"][left.property.name="random"]'(node) {
                 setups.push({ node, leak: MATH_RANDOM, what: 'Math.random = …' });
             },

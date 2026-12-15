@@ -29,7 +29,7 @@ describe('4. A fake, spy or stub left in place after the test', () => {
             return { files, expected };
         });
 
-        check('fails when a try/finally restores them, which is also control flow', () => {
+        check('fails only on the control flow when a try/finally restores them', () => {
             const files = spec`
                 it('expires the session', () => {
                     vi.useFakeTimers();
@@ -43,7 +43,6 @@ describe('4. A fake, spy or stub left in place after the test', () => {
             `;
             const expected = fails(1, {
                 controlFlow: ['spec.test.ts:3: try/catch inside a test body (test starts line 1)'],
-                leak: ['spec.test.ts:2: useFakeTimers() with no useRealTimers() in an afterEach or afterAll'],
             });
             return { files, expected };
         });
