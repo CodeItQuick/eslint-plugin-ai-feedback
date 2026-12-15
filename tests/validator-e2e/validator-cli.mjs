@@ -12,8 +12,7 @@
 import { it } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import nodePath from 'node:path';
 import { ESLint } from 'eslint';
 import tsParser from '@typescript-eslint/parser';
@@ -124,64 +123,4 @@ async function lint(folder, flags, paths) {
 /** One case: the plugin's result on `files`, with `flags` and `paths` as the validator CLI takes them, is `expected`. */
 export function check(title, files, expected, flags = [], paths = ['.']) {
     it(title, async context => assert.deepEqual(await lint(folderWith(context, files), flags, paths), expected));
-}
-
-/** The installed validator, which the differential cases run beside the plugin. */
-const VALIDATOR = nodePath.join(homedir(), '.claude', 'skills', 'writing-tests', 'scripts', 'validate-tests.mjs');
-
-/** Each report heading of the validator, by its kind of finding. */
-const HEADINGS = new Map([
-    ['Info — mock of your own module', 'mockedOwn'],
-    ['Info — variable reassigned inside a test', 'reassigned'],
-    ['Warnings — control flow in a helper', 'helper'],
-    ['Warnings — control flow in a hook', 'hookFlow'],
-    ['Warnings — ambient state in a helper or hook', 'helperAmbient'],
-    ['Warnings — fixed sleep in a helper or hook', 'helperSleep'],
-    ['Warnings — one helper name, different bodies', 'sameName'],
-    ['Warnings — weak assertion inside a test', 'weak'],
-    ['Warnings — local name for a literal as the expected value', 'namedLiteral'],
-    ['Warnings — expected value computed with arithmetic', 'computed'],
-    ['Warnings — process.env inside a test', 'environment'],
-    ['Warnings — real network call inside a test', 'network'],
-    ['Warnings — one-time read held in a variable, then asserted', 'held'],
-    ['Warnings — console output inside a test', 'logged'],
-    ['Warnings — state shared between tests', 'shared'],
-    ['Warnings — long test body', 'longTest'],
-    ['Failures — copied helper', 'copied'],
-    ['Failures — control flow inside a test', 'controlFlow'],
-    ['Failures — ambient state inside a test', 'ambient'],
-    ['Failures — fixed sleep inside a test', 'sleep'],
-    ['Failures — test with no assertion', 'unasserted'],
-    ['Failures — comparison folded into a boolean assertion', 'folded'],
-    ['Failures — expected value imported from the code under test', 'importedExpected'],
-    ['Failures — same test body twice', 'twice'],
-    ['Failures — a fake, spy or stub left in place after the test', 'leak'],
-    ['Failures — .only left in a file', 'focused'],
-    ['Failures — async assertion with no await', 'unawaited'],
-    ['Failures — one-time read inside an e2e assertion', 'unretried'],
-]);
-
-/** The validator's result on `folder`, in the same shape as `lint`. An unknown heading fails the parse. */
-function validate(folder, flags) {
-    const run = spawnSync(process.execPath, [VALIDATOR, ...flags, '.'], { cwd: folder, encoding: 'utf8' });
-    const findings = {};
-    let kind = null;
-    for (const line of run.stdout.split('\n')) {
-        const heading = line.match(/^(.+) \(\d+\):$/);
-        if (heading) {
-            kind = HEADINGS.get(heading[1]);
-            assert.ok(kind, `unknown validator heading: ${heading[1]}`);
-            findings[kind] = [];
-        } else if (kind && line.startsWith('  ')) findings[kind].push(line.trim());
-    }
-    return { status: run.status, findings: expectedFindings(findings) };
-}
-
-/** One differential case: the plugin and the installed validator give the same result on `files`. */
-export function sameAsValidator(title, files, flags = []) {
-    const skip = !statSync(VALIDATOR, { throwIfNoEntry: false }) && `the validator is not installed at ${VALIDATOR}`;
-    it(title, { skip }, async context => {
-        const folder = folderWith(context, files);
-        assert.deepEqual(await lint(folder, flags, ['.']), validate(folder, flags));
-    });
 }
