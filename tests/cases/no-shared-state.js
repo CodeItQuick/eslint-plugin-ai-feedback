@@ -287,4 +287,75 @@ describe('todos', () => {
     });
 });`,
     },
+    {
+        // MIT. Abridged: the real file reads token in eight more tests.
+        source: 'https://github.com/davellanedam/node-express-mongodb-jwt-rest-api-skeleton/blob/50b15eb84fb6d94a6a6f6940b43e9e614770fa53/test/cities.js#L16',
+        errors: ['shared'],
+        before: `let token = ''
+
+describe('*********** CITIES ***********', () => {
+  describe('/POST login', () => {
+    it('it should GET token', (done) => {
+      chai
+        .request(server)
+        .post('/login')
+        .send(loginDetails)
+        .end((err, res) => {
+          res.should.have.status(200)
+          res.body.should.have.property('token')
+          token = res.body.token
+          done()
+        })
+    })
+  })
+
+  describe('/GET cities', () => {
+    it('it should GET all the cities', (done) => {
+      chai
+        .request(server)
+        .get('/cities')
+        .set('Authorization', \`Bearer \${token}\`)
+        .end((err, res) => {
+          res.should.have.status(200)
+          done()
+        })
+    })
+  })
+})`,
+        after: `let token = ''
+
+describe('*********** CITIES ***********', () => {
+  beforeEach(async () => {
+    const res = await chai.request(server).post('/login').send(loginDetails)
+    token = res.body.token
+  })
+
+  describe('/POST login', () => {
+    it('it should GET token', (done) => {
+      chai
+        .request(server)
+        .post('/login')
+        .send(loginDetails)
+        .end((err, res) => {
+          res.should.have.status(200)
+          res.body.should.have.property('token')
+          done()
+        })
+    })
+  })
+
+  describe('/GET cities', () => {
+    it('it should GET all the cities', (done) => {
+      chai
+        .request(server)
+        .get('/cities')
+        .set('Authorization', \`Bearer \${token}\`)
+        .end((err, res) => {
+          res.should.have.status(200)
+          done()
+        })
+    })
+  })
+})`,
+    },
 ];
