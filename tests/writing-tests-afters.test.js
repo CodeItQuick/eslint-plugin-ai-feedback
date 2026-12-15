@@ -66,14 +66,13 @@ const CASES_BY_RULE = {
 
 const { rules } = plugin.configs['writing-tests-info'];
 
-it('reads only rules of the writing-tests-info config', () => {
+it('reads the cases of every rule in the writing-tests-info config', () => {
     const ids = Object.keys(rules);
     const shortIds = ids.map(shortId);
     const configured = new Set(shortIds);
     const ruleNames = Object.keys(CASES_BY_RULE);
-    const isUnconfigured = name => !configured.has(name);
-    const unconfigured = ruleNames.filter(isUnconfigured);
-    assert.deepEqual(unconfigured, []);
+    const covered = new Set(ruleNames);
+    assert.deepEqual(configured, covered);
 });
 
 checkAfters('writing-tests', rules, CASES_BY_RULE);
