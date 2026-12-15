@@ -281,7 +281,7 @@ it reads it. It stays in the test file as `ASSIGNED_FIRST`. The rule now has 9 e
 ## E2 Afters check
 
 ### AIF-14 · Let an after keep a finding that its rule message says to keep
-**Type:** Tech Debt | **Priority:** P3
+**Type:** Tech Debt | **Priority:** P3 | **Status:** ✅ Done
 **Discovered by:** E1, AIF-5, AIF-8 and AIF-9 | **Depends on:** nothing
 
 The afters check fails on any finding. Some rule messages tell the agent to keep the code in some cases. The
@@ -302,6 +302,8 @@ dodge the rule, not to keep code that the message allows.
 - The check fails when an `after` has a finding that the example does not list, or lists a finding that does not occur.
 - The three rewrites above go back to the real code, with the kept finding listed.
 
+**Shipped:** a3b5c3e. An example lists kept findings in `keeps`, each with a reason, in `tests/support/afters.js`. `tests/afters-keeps.test.js` tests the matching. The two game helpers loop again. The room fill is a helper loop, because a loop in the test body fails `no-control-flow-in-test`, and that message does not say to keep it. The scroll check uses `toBeGreaterThan(0)` again.
+
 ---
 
 ## Summary
@@ -321,4 +323,4 @@ dodge the rule, not to keep code that the message allows.
 | AIF-11 | Require a case module for every rule | E1 Cross-checked afters | P2 | Yes |
 | AIF-12 | Find a tenth real example for no-focused-test | E1 Cross-checked afters | P3 | Yes |
 | AIF-13 | Find a tenth real example for no-shared-state | E1 Cross-checked afters | P3 | Yes |
-| AIF-14 | Let an after keep a finding that its rule message says to keep | E2 Afters check | P3 | No |
+| AIF-14 | Let an after keep a finding that its rule message says to keep | E2 Afters check | P3 | Yes |
