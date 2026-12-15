@@ -51,7 +51,7 @@ const repository = [
     },
     {
         source: 'rules/no-network-in-test.js:17',
-        errors: ['receiver', 'receiver'],
+        errors: ['returned', 'receiver', 'receiver'],
         before: `function isNetworkCallee(callee) {
             const object = callee.object.name;
             return object === 'axios' || (['http', 'https'].includes(object) && ['get', 'request'].includes(callee.property.name));
@@ -60,7 +60,8 @@ const repository = [
         const NODE_METHODS = new Set(['get', 'request']);
         function isNetworkCallee(callee) {
             const object = callee.object.name;
-            return object === 'axios' || (NODE_CLIENTS.has(object) && NODE_METHODS.has(callee.property.name));
+            const isNodeCall = NODE_CLIENTS.has(object) && NODE_METHODS.has(callee.property.name);
+            return object === 'axios' || isNodeCall;
         }`,
     },
     {
@@ -94,7 +95,7 @@ const repository = [
     },
     {
         source: 'lib/tests.js:90',
-        errors: ['receiver'],
+        errors: ['returned', 'receiver'],
         before: `function isExpectCall(node) {
             const { callee } = node;
             return callee.type === 'Identifier' ? callee.name === 'expect' : callee.type === 'MemberExpression' && callee.object.name === 'expect'
@@ -103,17 +104,19 @@ const repository = [
         after: `const EXPECT_METHODS = new Set(['soft', 'poll']);
         function isExpectCall(node) {
             const { callee } = node;
-            if (callee.type === 'Identifier') return callee.name === 'expect';
-            return callee.type === 'MemberExpression' && callee.object.name === 'expect' && EXPECT_METHODS.has(callee.property.name);
+            const isPlainExpect = callee.type === 'Identifier' && callee.name === 'expect';
+            const isExpectMethod = callee.type === 'MemberExpression' && callee.object.name === 'expect' && EXPECT_METHODS.has(callee.property.name);
+            return isPlainExpect || isExpectMethod;
         }`,
     },
     {
         source: 'rules/no-same-name-helper.js:23',
-        errors: ['receiver', 'argument', 'receiver'],
+        errors: ['receiver', 'argument', 'callback', 'receiver'],
         before: String.raw`const files = [...new Set(drifted.map(other => nodePath.relative(context.cwd, other.path).replaceAll('\\', '/')))].join(', ');`,
         after: String.raw`const relativePath = other => {
             const path = nodePath.relative(context.cwd, other.path);
-            return path.replaceAll('\\', '/');
+            const forwardSlashed = path.replaceAll('\\', '/');
+            return forwardSlashed;
         };
         const paths = drifted.map(relativePath);
         const unique = [...new Set(paths)];
@@ -121,7 +124,7 @@ const repository = [
     },
     {
         source: 'lib/files.js:127',
-        errors: ['receiver', 'receiver', 'receiver'],
+        errors: ['returned', 'receiver', 'receiver', 'returned', 'receiver'],
         before: `function otherDefinitions(context) {
             const self = nodePath.resolve(context.filename);
             return testFiles(context.cwd)
@@ -135,14 +138,17 @@ const repository = [
             const file = parseFile(context, path);
             if (!file) return [];
             const definitions = definitionsOf(file.ast);
-            return definitions.map(definition => ({ ...definition, path }));
+            const withPaths = definitions.map(definition => ({ ...definition, path }));
+            return withPaths;
         }
 
         function otherDefinitions(context) {
             const self = nodePath.resolve(context.filename);
             const paths = testFiles(context.cwd);
             const others = paths.filter(path => path !== self);
-            return others.flatMap(path => definitionsIn(context, path));
+            const definitionsOfPath = path => definitionsIn(context, path);
+            const definitions = others.flatMap(definitionsOfPath);
+            return definitions;
         }`,
     },
 ];
@@ -154,8 +160,20 @@ runRule('readability/name-before-use', {
         "context.report({ node, messageId: 'named', data: { name: root.name } });",
         "const TESTS = new Set(['it', 'test']);",
         'show(-1, !done, typeof value, `plain`, ...rest, items[0]);',
-        // A callback is a value.
+        // A callback is a value if its expression body makes no call, or if it has a block body.
         'const ids = rows.map(row => row.id);',
+        'const doubled = values.map(value => value * 2);',
+        'rows.forEach(row => { save(row); });',
+        // A named callback, and a named return value.
+        'function hasCoveredClass(tag, coveredClasses) {\n    const hasName = name => hasClass(tag, name);\n    const isCovered = coveredClasses.some(hasName);\n    return isCovered;\n}',
+        // A return of nothing, of a name, of a literal of names, or of an expression that makes no call.
+        'function f() { return; }',
+        'function f() { return null; }',
+        'function f(node) { return { node, kind: "if" }; }',
+        'function sum(a, b) { return a + b; }',
+        'function label(done) { return done ? "done" : "open"; }',
+        // A concise arrow body is not a return statement.
+        'const isOpen = row => row.open && isToday(row.date);',
         // A method on a name, or on a member chain of names.
         'const scope = context.sourceCode.getScope(node);',
         'items[0].run();',
@@ -174,6 +192,18 @@ runRule('readability/name-before-use', {
             code: before,
             errors: errors.map(messageId => ({ messageId })),
         })),
+        {
+            code: 'function hasCoveredClass(tag, coveredClasses) {\n    return coveredClasses.some(name => hasClass(tag, name));\n}',
+            errors: [
+                { messageId: 'returned', data: { text: 'coveredClasses.some(name => hasClass(tag, name))' }, line: 2, column: 12 },
+                { messageId: 'callback', data: { text: 'name => hasClass(tag, name)' }, line: 2, column: 32 },
+            ],
+        },
+        { code: 'function total(items) { return sum(items) + 1; }', errors: [{ messageId: 'returned', data: { text: 'sum(items) + 1' } }] },
+        { code: 'const lines = rows.map(row => format(row));', errors: [{ messageId: 'callback', data: { text: 'row => format(row)' } }] },
+        { code: 'await new Promise(resolve => setTimeout(resolve, 10));', errors: [{ messageId: 'callback' }] },
+        // A calling callback inside a literal makes the whole literal an inlined argument.
+        { code: 'report({ node, fix: fixer => fixer.remove(node) });', errors: [{ messageId: 'argument' }] },
         { code: 'show(count + 1);', errors: [{ messageId: 'argument', data: { text: 'count + 1' }, line: 1, column: 6 }] },
         { code: 'show(`${count} rows`);', errors: [{ messageId: 'argument', data: { text: '`${count} rows`' } }] },
         { code: 'const index = new Map(Object.entries(table));', errors: [{ messageId: 'argument', data: { text: 'Object.entries(table)' } }] },

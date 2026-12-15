@@ -1,3 +1,4 @@
+import { walk } from '../lib/files.js';
 import { isChainLink, isExpectCall } from '../lib/tests.js';
 
 /** The maximum number of operations in one condition. */
@@ -16,6 +17,8 @@ const OPERATIONS = new Set([
     'AssignmentExpression', 'TaggedTemplateExpression', 'ImportExpression', 'YieldExpression',
 ]);
 
+const CALLS = new Set(['CallExpression', 'NewExpression']);
+
 const unwrap = node => (WRAPPERS.has(node.type) ? unwrap(node.expression) : node);
 
 /** An identifier, `this`, or a member chain on one of them: a value that already has a name. */
@@ -26,9 +29,27 @@ function isName(node) {
     return isName(value.object) && (!value.computed || isValue(value.property));
 }
 
+/** True if a call or a `new` is anywhere under `node`. */
+function makesCall(node) {
+    let isFound = false;
+    walk(node, inner => {
+        if (CALLS.has(inner.type)) isFound = true;
+    });
+    return isFound;
+}
+
+/**
+ * A callback that makes no call in an expression body, such as `row => row.id`.
+ * A block body is already split into statements, so a callback with one is plain too.
+ */
+const isPlainFunction = node => node.body.type === 'BlockStatement' || !makesCall(node.body);
+
+/** An arrow function whose expression body makes a call, such as `name => hasClass(tag, name)`. */
+const isCallingArrow = node => node.type === 'ArrowFunctionExpression' && !isPlainFunction(node);
+
 /**
  * A name, a literal, or a literal of names and literals: a value that the code reads, not one that it computes.
- * A callback is a value too, so `rows.map(row => row.id)` passes.
+ * A plain callback is a value too, so `rows.map(row => row.id)` passes.
  */
 function isValue(node) {
     let value = unwrap(node);
@@ -36,7 +57,7 @@ function isValue(node) {
     if (isName(value)) return true;
     switch (value.type) {
         case 'ArrowFunctionExpression':
-        case 'FunctionExpression':
+        case 'FunctionExpression': { return isPlainFunction(value); }
         case 'Literal': { return true; }
         case 'TemplateLiteral': { return value.expressions.length === 0; }
         case 'ArrayExpression': { return value.elements.every(element => element === null || isValue(element)); }
@@ -76,6 +97,10 @@ export default {
                 + 'Put it in a const with a name before this statement. Then pass that const.',
             receiver: '`{{method}}` is called on `{{text}}`, which is computed inline. '
                 + 'Put it in a const with a name. Then call `{{method}}` on that const.',
+            callback: 'The callback `{{text}}` makes a call in its expression body. '
+                + 'Put the callback in a const with a name before this statement. Then pass that const.',
+            returned: 'The return value `{{text}}` makes a call inline. '
+                + 'Put the call in a const with a name. Then return that const, or an expression of names.',
             condition: 'This condition holds {{count}} operations, over {{max}}. '
                 + 'Put each part in a const with a name, or move the condition into a function with a name.',
         },
@@ -110,7 +135,9 @@ export default {
             for (const argument of node.arguments) {
                 if (isValue(argument)) continue;
                 const text = textOf(argument);
-                context.report({ node: argument, messageId: 'argument', data: { text } });
+                const unwrapped = unwrap(argument);
+                const messageId = isCallingArrow(unwrapped) ? 'callback' : 'argument';
+                context.report({ node: argument, messageId, data: { text } });
             }
         }
 
@@ -137,6 +164,13 @@ export default {
                 context.report({ node: callee.object, messageId: 'receiver', data: { method, text } });
             },
             NewExpression: checkArguments,
+            ReturnStatement(node) {
+                // `return a === b || isNodeCall` passes: it combines names and makes no call.
+                const isPlain = !node.argument || isValue(node.argument) || !makesCall(node.argument);
+                if (isPlain) return;
+                const text = textOf(node.argument);
+                context.report({ node: node.argument, messageId: 'returned', data: { text } });
+            },
             IfStatement: node => checkCondition(node.test),
             WhileStatement: node => checkCondition(node.test),
             DoWhileStatement: node => checkCondition(node.test),

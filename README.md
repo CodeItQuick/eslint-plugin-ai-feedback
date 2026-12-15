@@ -86,12 +86,14 @@ Reports a value that the code computes inline in the place where it consumes the
 
 - The source of a `for...of` loop must be a name: an identifier, `this`, or a member chain on one of them. Thus `for (const map of [a, b])` fails.
 - A call argument and a `new` argument must be a value: a name, a literal, or a literal of names and literals. Thus `add(key.slice(prefixLength))` fails, and `report({ node, data: { name } })` passes.
+- The value of a `return` statement must make no call. Thus `return coveredClasses.some(hasName)` fails, and `return object === 'axios' || isNodeCall` passes.
 - The receiver of a method call must be a name. Thus `['http', 'https'].includes(x)` and `getUser().save()` fail.
 - A condition can hold one operation. Each call, `new`, operator, `await` and template with expressions counts as one. `!` is free. A callback counts as one, and its body is not read.
 
 Some forms are exempt:
 
-- A callback is a value. Thus `rows.map(row => row.id)` passes.
+- A callback is a value if its expression body makes no call, or if it has a block body. Thus `rows.map(row => row.id)` passes, and `names.some(name => hasClass(tag, name))` fails. The message tells the agent to put the callback in a `const` with a name.
+- A concise arrow body is not a `return` statement. Thus `const isOpen = row => row.open && isToday(row.date)` passes.
 - The chain after `expect(x)` is the assertion. Thus `expect(actual).not.toBe(3)` passes.
 
 The rule also reports each chain that `no-chained-array-method` reports, because the receiver of the second call is a call.
