@@ -16,6 +16,8 @@ export default [
             'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
             // A rule file name is its rule ID, such as no-env-in-test.
             'unicorn/name-replacements': ['error', { checkFilenames: false }],
+            // readability/name-before-use asks for a named callback, such as rows.filter(isOpen). This rule forbids that.
+            'unicorn/no-array-callback-reference': 'off',
         },
     },
     aiFeedback.configs['writing-tests'],
