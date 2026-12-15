@@ -33,7 +33,7 @@ export default {
         return {
             CallExpression(node) {
                 const names = calleeNames(node.callee);
-                const isAssertion = names.some(name => isAssertionName(name));
+                const isAssertion = names.some(isAssertionName);
                 if (isAssertion) markTests(node);
             },
             'MemberExpression[property.name="should"]': markTests,

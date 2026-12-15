@@ -21,7 +21,8 @@ function importedFrom(definition) {
     if (isDynamicImport(init)) init = init.argument.source;
     else if (isRequire(init)) init = init.arguments[0];
     else return null;
-    return isStringLiteral(init) ? init.value : null;
+    const isPath = isStringLiteral(init);
+    return isPath ? init.value : null;
 }
 
 export default {

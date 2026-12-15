@@ -19,7 +19,8 @@ function collapsingCall(node) {
     const { object, property } = node.callee;
     const method = `${object.name}.${property.name}`;
     if (method === 'Array.isArray') return 'Array.isArray(…)';
-    return COLLAPSING.has(property.name) ? `x.${property.name}(…)` : null;
+    const isCollapsing = COLLAPSING.has(property.name);
+    return isCollapsing ? `x.${property.name}(…)` : null;
 }
 
 /** The name of the weak check in an expect chain, or null. */
@@ -31,7 +32,8 @@ function weakExpect(node) {
     if (isNotNullish) return `not.${last}()`;
     const isSignOnly = SIGN_ONLY.has(last) && isZero(args[0]);
     if (isSignOnly) return `${last}(0)`;
-    return ALWAYS_WEAK.has(last) ? last : null;
+    const isWeak = ALWAYS_WEAK.has(last);
+    return isWeak ? last : null;
 }
 
 function weakAssert(node) {
@@ -58,7 +60,10 @@ export default {
                 if (!enclosingTest(context, node)) return;
                 const subject = booleanSubject(node);
                 const collapsed = collapsingCall(subject);
-                if (collapsed) return context.report({ node, messageId: 'collapsed', data: { what: collapsed } });
+                if (collapsed) {
+                    context.report({ node, messageId: 'collapsed', data: { what: collapsed } });
+                    return;
+                }
                 const what = isExpectCall(node) ? weakExpect(node) : weakAssert(node);
                 if (what) context.report({ node, messageId: 'weak', data: { what } });
             },

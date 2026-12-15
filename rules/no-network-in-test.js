@@ -7,7 +7,10 @@ const NETWORK_CONTROLS = [
     /\b(?:vi|jest)\.mock\s*\(/,
     /\bmsw\b|\bnock\b/,
 ];
-const hasNetworkStub = text => NETWORK_CONTROLS.some(control => control.test(text));
+function hasNetworkStub(text) {
+    for (const control of NETWORK_CONTROLS) if (control.test(text)) return true;
+    return false;
+}
 const GLOBAL_CLIENTS = new Set(['fetch', 'axios']);
 const NODE_CLIENTS = new Set(['http', 'https']);
 const NODE_METHODS = new Set(['get', 'request']);
@@ -15,16 +18,20 @@ const ABSOLUTE_URL = /^https?:\/\//;
 
 /** `fetch(`, `axios(`, `axios.get(`, `http.get(`, `https.request(`. */
 function isNetworkCallee(callee) {
-    if (callee.type === 'Identifier') return GLOBAL_CLIENTS.has(callee.name);
+    const isGlobalClient = GLOBAL_CLIENTS.has(callee.name);
+    if (callee.type === 'Identifier') return isGlobalClient;
     if (callee.type !== 'MemberExpression') return false;
     const object = callee.object.name;
-    return object === 'axios' || (NODE_CLIENTS.has(object) && NODE_METHODS.has(callee.property.name));
+    const isNodeClient = NODE_CLIENTS.has(object);
+    const isNodeMethod = NODE_METHODS.has(callee.property.name);
+    return object === 'axios' || (isNodeClient && isNodeMethod);
 }
 
 function urlText(node) {
-    if (node?.type === 'Literal') return String(node.value);
     if (node?.type === 'TemplateLiteral') return node.quasis[0].value.cooked;
-    return '';
+    const value = node?.type === 'Literal' ? node.value : '';
+    const text = String(value);
+    return text;
 }
 
 export default {

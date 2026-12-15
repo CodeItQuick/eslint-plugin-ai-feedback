@@ -16,21 +16,30 @@ function setupOf(leak) {
     const objects = leak.objects.join('|');
     const methods = leak.methods.join('|');
     const pattern = String.raw`\b(?:${objects})\.(?:${methods})\s*\(`;
-    return new RegExp(pattern);
+    const setup = new RegExp(pattern);
+    return setup;
 }
 
-const LEAKS = LEAK_TABLE.map(leak => ({ ...leak, setup: setupOf(leak) }));
+/** A leak with the pattern of its setup call. */
+function withSetup(leak) {
+    const setup = setupOf(leak);
+    return { ...leak, setup };
+}
+
+const LEAKS = LEAK_TABLE.map(withSetup);
 const MATH_RANDOM = { restore: /\bMath\.random\s*=(?!=)/, needs: 'Math.random = original', setup: /\bMath\.random\s*=(?!=)/ };
 
 function callOf(name) {
     const pattern = String.raw`(?<![.\w$])${name}\s*\(`;
-    return new RegExp(pattern);
+    const call = new RegExp(pattern);
+    return call;
 }
 
 /** `vi.spyOn (` as `vi.spyOn()`. */
 function callText(setup) {
     const name = setup.slice(0, -1);
-    return `${name.trimEnd()}()`;
+    const trimmed = name.trimEnd();
+    return `${trimmed}()`;
 }
 
 const isFunctionDeclarator = declarator => declarator.id.type === 'Identifier' && isFunction(declarator.init);
@@ -113,7 +122,7 @@ export default {
             'VariableDeclarator[id.type="ObjectPattern"][init.type="AwaitExpression"][init.argument.type="ImportExpression"]'(node) {
                 const source = node.init.argument.source;
                 if (source.type !== 'Literal') return;
-                const properties = node.id.properties.filter(property => isNamedProperty(property));
+                const properties = node.id.properties.filter(isNamedProperty);
                 const bindings = properties.map(property => [property.key.name, property.value.name]);
                 importHelpers(source.value, bindings);
             },
@@ -131,7 +140,8 @@ export default {
                 const { callee } = node;
                 if (callee.type === 'Identifier') calls.push(node);
                 if (!isMethodOfName(callee)) return;
-                const leak = LEAKS.find(l => l.objects.includes(callee.object.name) && l.methods.includes(callee.property.name));
+                const isLeakOf = leak => leak.objects.includes(callee.object.name) && leak.methods.includes(callee.property.name);
+                const leak = LEAKS.find(isLeakOf);
                 if (!leak) return;
                 const what = `${callee.object.name}.${callee.property.name}()`;
                 setups.push({ node, leak, what });
@@ -142,19 +152,27 @@ export default {
             'Program:exit'() {
                 // A support helper restores when the spec calls it in an after-hook or passes it as one,
                 // or when the helper registers its own after-hook and the spec calls it.
-                const calledHelpers = imported.filter(helper => calls.some(call => call.callee.name === helper.local));
+                const callees = calls.map(call => call.callee.name);
+                const calledNames = new Set(callees);
+                const isCalled = helper => calledNames.has(helper.local);
+                const calledHelpers = imported.filter(isCalled);
                 const isCalledInHook = helper => {
                     const call = callOf(helper.local);
-                    return hooks.some(hook => call.test(hook));
+                    for (const hook of hooks) if (call.test(hook)) return true;
+                    return false;
                 };
-                const hookHelpers = imported.filter(helper => hookArguments.includes(helper.local) || isCalledInHook(helper));
+                const isHookHelper = helper => hookArguments.includes(helper.local) || isCalledInHook(helper);
+                const hookHelpers = imported.filter(isHookHelper);
                 const hookHelperBodies = hookHelpers.map(helper => helper.body);
                 const restorers = [
                     ...hooks,
                     ...hookHelperBodies,
                     ...calledHelpers.flatMap(helper => helper.hooks),
                 ];
-                const isRestored = leak => restorers.some(text => leak.restore.test(text));
+                const isRestored = leak => {
+                    for (const text of restorers) if (leak.restore.test(text)) return true;
+                    return false;
+                };
 
                 for (const { node, leak, what } of setups) {
                     if (!isRestored(leak)) context.report({ node, messageId: 'leak', data: { what, needs: leak.needs } });

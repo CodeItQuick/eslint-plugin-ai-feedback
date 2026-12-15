@@ -40,7 +40,7 @@ export default {
                 if (!test) return;
                 // A read inside `expect(async () => …).toPass()` is retried.
                 const ancestors = context.sourceCode.getAncestors(node);
-                const retried = ancestors.some(ancestor => isRetryBlock(ancestor));
+                const retried = ancestors.some(isRetryBlock);
                 // A read after an awaited expect runs on a page that the expect already waited for.
                 const isWaited = firstAwaitedExpect.get(test) < node.range[0];
                 if (!retried && !isWaited) held.push({ node, test, method, name: node.id.name });

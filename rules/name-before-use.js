@@ -25,8 +25,11 @@ const unwrap = node => (WRAPPERS.has(node.type) ? unwrap(node.expression) : node
 function isName(node) {
     const value = unwrap(node);
     if (NAMES.has(value.type)) return true;
-    if (value.type !== 'MemberExpression') return false;
-    return isName(value.object) && (!value.computed || isValue(value.property));
+    const isNamedMember = value.type === 'MemberExpression' && isName(value.object);
+    if (!isNamedMember) return false;
+    if (!value.computed) return true;
+    const isPlainKey = isValue(value.property);
+    return isPlainKey;
 }
 
 /** True if a call or a `new` is anywhere under `node`. */
@@ -57,19 +60,32 @@ function isValue(node) {
     if (isName(value)) return true;
     switch (value.type) {
         case 'ArrowFunctionExpression':
-        case 'FunctionExpression': { return isPlainFunction(value); }
+        case 'FunctionExpression': {
+            const isPlain = isPlainFunction(value);
+            return isPlain;
+        }
         case 'Literal': { return true; }
         case 'TemplateLiteral': { return value.expressions.length === 0; }
-        case 'ArrayExpression': { return value.elements.every(element => element === null || isValue(element)); }
-        case 'ObjectExpression': { return value.properties.every(property => isPlainProperty(property)); }
+        case 'ArrayExpression': {
+            const isPlain = value.elements.every(isPlainElement);
+            return isPlain;
+        }
+        case 'ObjectExpression': {
+            const isPlain = value.properties.every(isPlainProperty);
+            return isPlain;
+        }
         default: { return false; }
     }
 }
 
+/** A hole, or an element that is a value. */
+const isPlainElement = element => element === null || isValue(element);
+
 function isPlainProperty(property) {
-    if (property.type === 'SpreadElement') return isValue(property.argument);
-    const keyIsPlain = !property.computed || isValue(property.key);
-    return keyIsPlain && isValue(property.value);
+    const parts = [property.type === 'SpreadElement' ? property.argument : property.value];
+    if (property.computed) parts.push(property.key);
+    const isPlain = parts.every(isValue);
+    return isPlain;
 }
 
 /** A method call on something other than a name or an `expect(x)` chain. */
@@ -113,7 +129,9 @@ export default {
         function textOf(node) {
             const source = sourceCode.getText(node);
             const text = source.replaceAll(/\s+/g, ' ');
-            return text.length > 60 ? `${text.slice(0, 59)}…` : text;
+            if (text.length <= 60) return text;
+            const start = text.slice(0, 59);
+            return `${start}…`;
         }
 
         /** The operations in an expression. A callback counts as one, and its body is not read. */
@@ -149,6 +167,11 @@ export default {
             }
         }
 
+        /** Checks the condition of a branch or loop. */
+        function checkTest(node) {
+            checkCondition(node.test);
+        }
+
         return {
             ForOfStatement(node) {
                 if (isName(node.right)) return;
@@ -171,11 +194,11 @@ export default {
                 const text = textOf(node.argument);
                 context.report({ node: node.argument, messageId: 'returned', data: { text } });
             },
-            IfStatement: node => checkCondition(node.test),
-            WhileStatement: node => checkCondition(node.test),
-            DoWhileStatement: node => checkCondition(node.test),
-            ForStatement: node => checkCondition(node.test),
-            ConditionalExpression: node => checkCondition(node.test),
+            IfStatement: checkTest,
+            WhileStatement: checkTest,
+            DoWhileStatement: checkTest,
+            ForStatement: checkTest,
+            ConditionalExpression: checkTest,
         };
     },
 };

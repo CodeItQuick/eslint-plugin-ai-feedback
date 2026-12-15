@@ -4,8 +4,12 @@ const isBeforeEachCallback = node => isFunction(node) && node.parent.type === 'C
 
 function inBeforeEach(context, node) {
     const ancestors = context.sourceCode.getAncestors(node);
-    return ancestors.some(ancestor => isBeforeEachCallback(ancestor));
+    const isInside = ancestors.some(isBeforeEachCallback);
+    return isInside;
 }
+
+/** A write that is not the declaration's own initializer. */
+const isReassignment = reference => reference.isWrite() && !reference.init;
 
 export default {
     meta: {
@@ -18,6 +22,8 @@ export default {
         schema: [],
     },
     create(context) {
+        const isInTest = reference => enclosingTest(context, reference.identifier);
+        const isInBeforeEach = reference => inBeforeEach(context, reference.identifier);
         return {
             'Program:exit'() {
                 for (const scope of context.sourceCode.scopeManager.scopes) {
@@ -25,9 +31,9 @@ export default {
                         const definition = variable.defs[0];
                         const isSharedLet = isLetDefinition(definition) && !enclosingTest(context, definition.name);
                         if (!isSharedLet) continue;
-                        const writes = variable.references.filter(reference => reference.isWrite() && !reference.init);
-                        const assignedInTest = writes.some(reference => enclosingTest(context, reference.identifier));
-                        const reset = writes.some(reference => inBeforeEach(context, reference.identifier));
+                        const writes = variable.references.filter(isReassignment);
+                        const assignedInTest = writes.some(isInTest);
+                        const reset = writes.some(isInBeforeEach);
                         if (assignedInTest && !reset) context.report({ node: definition.name, messageId: 'shared', data: { name: variable.name } });
                     }
                 }

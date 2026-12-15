@@ -11,8 +11,10 @@ export default {
         schema: [],
     },
     create(context) {
-        return controlFlowVisitor((node, kind) => {
+        const report = (node, kind) => {
             if (enclosingTest(context, node)) context.report({ node, messageId: 'controlFlow', data: { kind } });
-        });
+        };
+        const visitor = controlFlowVisitor(report);
+        return visitor;
     },
 };

@@ -18,7 +18,8 @@ function arrayMethodOf(node) {
     if (call?.type !== 'CallExpression') return;
     const { callee } = call;
     if (!isNamedMethod(callee)) return;
-    return ARRAY_METHODS.has(callee.property.name) ? callee : undefined;
+    const isArrayMethod = ARRAY_METHODS.has(callee.property.name);
+    return isArrayMethod ? callee : undefined;
 }
 
 export default {

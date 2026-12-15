@@ -21,7 +21,8 @@ export default {
                 for (const { name, key, id } of mine) {
                     const drifted = others.filter(other => other.name === name && other.key !== key);
                     if (drifted.length === 0) continue;
-                    const paths = drifted.map(other => projectPath(context.cwd, other.path));
+                    const pathOf = other => projectPath(context.cwd, other.path);
+                    const paths = drifted.map(pathOf);
                     const unique = [...new Set(paths)];
                     const files = unique.join(', ');
                     context.report({ node: id, messageId: 'drifted', data: { name, files } });

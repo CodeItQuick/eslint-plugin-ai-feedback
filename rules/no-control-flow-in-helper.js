@@ -18,14 +18,19 @@ export default {
         schema: [],
     },
     create(context) {
-        return controlFlowVisitor((node, kind) => {
+        const report = (node, kind) => {
             if (enclosingTest(context, node)) return;
             const ancestors = context.sourceCode.getAncestors(node);
-            const inHelper = ancestors.some(ancestor => isHelper(ancestor));
-            if (inHelper) return context.report({ node, messageId: 'helper', data: { kind } });
-            const inHook = ancestors.some(ancestor => isHookCallback(ancestor));
+            const inHelper = ancestors.some(isHelper);
+            if (inHelper) {
+                context.report({ node, messageId: 'helper', data: { kind } });
+                return;
+            }
+            const inHook = ancestors.some(isHookCallback);
             const isBranchingHook = inHook && !isRestoringDelete(node);
             if (isBranchingHook) context.report({ node, messageId: 'hook', data: { kind } });
-        });
+        };
+        const visitor = controlFlowVisitor(report);
+        return visitor;
     },
 };
