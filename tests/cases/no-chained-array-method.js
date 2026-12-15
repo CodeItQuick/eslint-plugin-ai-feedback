@@ -14,14 +14,16 @@ export const cases = [
             ];
         }`,
         after: `function orderProblems(lesson, keys) {
-            const unknown = lesson.order.filter(key => !keys.includes(key));
-            const missing = keys.filter(key => !lesson.order.includes(key));
-            const repeated = keys.filter(key => countOf(lesson.order, key) > 1);
-            return [
-                ...unknown.map(key => \`\${lesson.id}: order names \${key}, which the lesson does not have\`),
-                ...missing.map(key => \`\${lesson.id}: order leaves out \${key}\`),
-                ...repeated.map(key => \`\${lesson.id}: order names \${key} twice\`),
-            ];
+            const isUnknown = key => !keys.includes(key);
+            const isMissing = key => !lesson.order.includes(key);
+            const isRepeated = key => countOf(lesson.order, key) > 1;
+            const unknown = lesson.order.filter(isUnknown);
+            const missing = keys.filter(isMissing);
+            const repeated = keys.filter(isRepeated);
+            const unknownLines = unknown.map(key => \`\${lesson.id}: order names \${key}, which the lesson does not have\`);
+            const missingLines = missing.map(key => \`\${lesson.id}: order leaves out \${key}\`);
+            const repeatedLines = repeated.map(key => \`\${lesson.id}: order names \${key} twice\`);
+            return [...unknownLines, ...missingLines, ...repeatedLines];
         }`,
     },
     {
@@ -33,12 +35,16 @@ export const cases = [
                 .map(stem => \`\${lesson.id}: text contains the question stem "\${stem}"\`);
         }`,
         after: `function containsStem(strings, stem) {
-            return strings.some(text => text.includes(stem));
+            const includesStem = text => text.includes(stem);
+            const contains = strings.some(includesStem);
+            return contains;
         }
 
         function stemProblems(lesson, stems, lessonStrings) {
-            const quoted = stems.filter(stem => containsStem(lessonStrings, stem));
-            return quoted.map(stem => \`\${lesson.id}: text contains the question stem "\${stem}"\`);
+            const isQuoted = stem => containsStem(lessonStrings, stem);
+            const quoted = stems.filter(isQuoted);
+            const problems = quoted.map(stem => \`\${lesson.id}: text contains the question stem "\${stem}"\`);
+            return problems;
         }`,
     },
     {
@@ -52,14 +58,16 @@ export const cases = [
             ];
         }`,
         after: `function groupProblems(ofArea, placed, area) {
-            const unplaced = ofArea.filter(id => !placed.includes(id));
-            const doubled = ofArea.filter(id => countOf(placed, id) > 1);
-            const unknown = placed.filter(id => !ofArea.includes(id));
-            return [
-                ...unplaced.map(id => \`\${id}: in no \${area} group\`),
-                ...doubled.map(id => \`\${id}: in two \${area} groups\`),
-                ...unknown.map(id => \`\${area} groups: unknown lesson \${id}\`),
-            ];
+            const isUnplaced = id => !placed.includes(id);
+            const isDoubled = id => countOf(placed, id) > 1;
+            const isUnknown = id => !ofArea.includes(id);
+            const unplaced = ofArea.filter(isUnplaced);
+            const doubled = ofArea.filter(isDoubled);
+            const unknown = placed.filter(isUnknown);
+            const unplacedLines = unplaced.map(id => \`\${id}: in no \${area} group\`);
+            const doubledLines = doubled.map(id => \`\${id}: in two \${area} groups\`);
+            const unknownLines = unknown.map(id => \`\${area} groups: unknown lesson \${id}\`);
+            return [...unplacedLines, ...doubledLines, ...unknownLines];
         }`,
     },
     {
@@ -71,12 +79,15 @@ export const cases = [
             .map(([area, rows]) => \`    \${JSON.stringify(area)}: \${indent(JSON.stringify(rows, undefined, 4))},\`)
             .join('\\n');`,
         after: `function withFolklore(area) {
-            return [area, folkloreOf(area)];
+            const rows = folkloreOf(area);
+            return [area, rows];
         }
 
         function entryOf([area, rows]) {
+            const name = JSON.stringify(area);
             const json = JSON.stringify(rows, undefined, 4);
-            return \`    \${JSON.stringify(area)}: \${indent(json)},\`;
+            const indented = indent(json);
+            return \`    \${name}: \${indented},\`;
         }
 
         const pairs = areas.map(withFolklore);
@@ -90,16 +101,19 @@ export const cases = [
         before: `const trackLessonIds = allLessons
             .filter(lesson => track.branches.some(branch => areaOf(branch.id) === lesson.area))
             .map(lesson => lesson.id);`,
-        after: `const areas = track.branches.map(branch => areaOf(branch.id));
+        after: `const areaOfBranch = branch => areaOf(branch.id);
+        const areas = track.branches.map(areaOfBranch);
         const trackAreas = new Set(areas);
-        const trackLessons = allLessons.filter(lesson => trackAreas.has(lesson.area));
+        const isTrackLesson = lesson => trackAreas.has(lesson.area);
+        const trackLessons = allLessons.filter(isTrackLesson);
         const trackLessonIds = trackLessons.map(lesson => lesson.id);`,
     },
     {
         source: 'cli/lib/commands/cache.js:233',
         chains: 1,
         before: '[...results].sort(localeCompare).forEach(key => output.standard(key));',
-        after: `const sortedKeys = [...results].sort(localeCompare);
+        after: `const keys = [...results];
+        const sortedKeys = keys.sort(localeCompare);
         for (const key of sortedKeys) output.standard(key);`,
     },
     {
@@ -109,8 +123,10 @@ export const cases = [
             results = [results, line].filter(Boolean).join('\n');
             line = '';
         }`,
-        after: String.raw`if (line.length + paramUsage.length > wrapWidth) {
-            const nonEmpty = [results, line].filter(Boolean);
+        after: String.raw`const width = line.length + paramUsage.length;
+        if (width > wrapWidth) {
+            const parts = [results, line];
+            const nonEmpty = parts.filter(Boolean);
             results = nonEmpty.join('\n');
             line = '';
         }`,
@@ -120,9 +136,11 @@ export const cases = [
         chains: 1,
         before: `const parts = asset.imageUri.split("@")[0].split("/");
         const repoName = parts.slice(1, parts.length).join("/").split(":")[0];`,
-        after: `const parts = asset.imageUri.split("@")[0].split("/");
+        after: `const [imageName] = asset.imageUri.split("@");
+        const parts = imageName.split("/");
         const pathParts = parts.slice(1, parts.length);
-        const repoName = pathParts.join("/").split(":")[0];`,
+        const path = pathParts.join("/");
+        const [repoName] = path.split(":");`,
     },
     {
         source: 'TddSqlLite/typescript/src/Database/Table.ts:33',
@@ -139,16 +157,20 @@ export const cases = [
                     });
                 });
         }`,
-        after: `function transformDbToRows(existingData) {
+        after: `function rowOf(obj) {
+            const row = new Row();
+            row.dynamicColumns = obj;
+            return row;
+        }
+
+        function transformDbToRows(existingData) {
             const lines = existingData.filter((line) => line.length > 0);
-            return lines.map((line) => {
+            const rows = lines.map((line) => {
                 const parsed = JSON.parse(line);
-                return parsed.map((obj) => {
-                    const row = new Row();
-                    row.dynamicColumns = obj;
-                    return row;
-                });
+                const lineRows = parsed.map(rowOf);
+                return lineRows;
             });
+            return rows;
         }`,
     },
     {
@@ -160,7 +182,8 @@ export const cases = [
         after: `function genreNames(parsed) {
             const names = parsed.map((g) => g?.name);
             const knownNames = names.filter(Boolean);
-            return knownNames.join(',');
+            const joined = knownNames.join(',');
+            return joined;
         }`,
     },
 ];
