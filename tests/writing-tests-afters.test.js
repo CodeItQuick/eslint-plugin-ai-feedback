@@ -2,6 +2,7 @@ import { it } from 'node:test';
 import assert from 'node:assert/strict';
 import plugin from '../index.js';
 import { checkAfters, shortId } from './support/afters.js';
+import { cases as maxTestLinesCases } from './cases/max-test-lines.js';
 import { cases as noAmbientInputCases } from './cases/no-ambient-input.js';
 import { cases as noAmbientInputInHelperCases } from './cases/no-ambient-input-in-helper.js';
 import { cases as noComputedExpectedValueCases } from './cases/no-computed-expected-value.js';
@@ -12,6 +13,7 @@ import { cases as noDuplicateTestBodyCases } from './cases/no-duplicate-test-bod
 import { cases as noEnvironmentInTestCases } from './cases/no-env-in-test.js';
 import { cases as noFixedSleepCases } from './cases/no-fixed-sleep.js';
 import { cases as noFixedSleepInHelperCases } from './cases/no-fixed-sleep-in-helper.js';
+import { cases as noFocusedTestCases } from './cases/no-focused-test.js';
 import { cases as noFoldedComparisonCases } from './cases/no-folded-comparison.js';
 import { cases as heldReadCases } from './cases/no-held-read.js';
 import { cases as noImportedExpectedValueCases } from './cases/no-imported-expected-value.js';
@@ -31,6 +33,7 @@ import { cases as requireAssertionCases } from './cases/require-assertion.js';
  * The check uses `writing-tests-info`, because only that config holds every writing-tests rule.
  */
 const CASES_BY_RULE = {
+    'max-test-lines': maxTestLinesCases,
     'no-ambient-input': noAmbientInputCases,
     'no-ambient-input-in-helper': noAmbientInputInHelperCases,
     'no-computed-expected-value': noComputedExpectedValueCases,
@@ -41,6 +44,7 @@ const CASES_BY_RULE = {
     'no-env-in-test': noEnvironmentInTestCases,
     'no-fixed-sleep': noFixedSleepCases,
     'no-fixed-sleep-in-helper': noFixedSleepInHelperCases,
+    'no-focused-test': noFocusedTestCases,
     'no-folded-comparison': noFoldedComparisonCases,
     'no-held-read': heldReadCases,
     'no-imported-expected-value': noImportedExpectedValueCases,
