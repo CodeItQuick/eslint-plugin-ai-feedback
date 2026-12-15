@@ -9,6 +9,7 @@ import { cases as noComputedExpectedValueCases } from './cases/no-computed-expec
 import { cases as noConsoleInTestCases } from './cases/no-console-in-test.js';
 import { cases as noControlFlowInHelperCases } from './cases/no-control-flow-in-helper.js';
 import { cases as noControlFlowInTestCases } from './cases/no-control-flow-in-test.js';
+import { cases as noCopiedHelperCases } from './cases/no-copied-helper.js';
 import { cases as noDuplicateTestBodyCases } from './cases/no-duplicate-test-body.js';
 import { cases as noEnvironmentInTestCases } from './cases/no-env-in-test.js';
 import { cases as noFixedSleepCases } from './cases/no-fixed-sleep.js';
@@ -22,6 +23,7 @@ import { cases as noNetworkInTestCases } from './cases/no-network-in-test.js';
 import { cases as noOneTimeReadAssertionCases } from './cases/no-one-time-read-assertion.js';
 import { cases as ownMockCases } from './cases/no-own-module-mock.js';
 import { cases as noReassignedLetInTestCases } from './cases/no-reassigned-let-in-test.js';
+import { cases as noSameNameHelperCases } from './cases/no-same-name-helper.js';
 import { cases as noSharedStateCases } from './cases/no-shared-state.js';
 import { cases as noUnawaitedAsyncAssertionCases } from './cases/no-unawaited-async-assertion.js';
 import { cases as noUnrestoredFakeCases } from './cases/no-unrestored-fake.js';
@@ -40,6 +42,7 @@ const CASES_BY_RULE = {
     'no-console-in-test': noConsoleInTestCases,
     'no-control-flow-in-helper': noControlFlowInHelperCases,
     'no-control-flow-in-test': noControlFlowInTestCases,
+    'no-copied-helper': noCopiedHelperCases,
     'no-duplicate-test-body': noDuplicateTestBodyCases,
     'no-env-in-test': noEnvironmentInTestCases,
     'no-fixed-sleep': noFixedSleepCases,
@@ -53,6 +56,7 @@ const CASES_BY_RULE = {
     'no-one-time-read-assertion': noOneTimeReadAssertionCases,
     'no-own-module-mock': ownMockCases,
     'no-reassigned-let-in-test': noReassignedLetInTestCases,
+    'no-same-name-helper': noSameNameHelperCases,
     'no-shared-state': noSharedStateCases,
     'no-unawaited-async-assertion': noUnawaitedAsyncAssertionCases,
     'no-unrestored-fake': noUnrestoredFakeCases,
