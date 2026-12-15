@@ -21,4 +21,5 @@ export default [
         },
     },
     aiFeedback.configs['writing-tests'],
+    aiFeedback.configs.readability,
 ];
