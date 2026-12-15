@@ -3,7 +3,8 @@ import unicorn from 'eslint-plugin-unicorn';
 import aiFeedback from './index.js';
 
 export default [
-    { ignores: ['tests/fixtures/'] },
+    // .claude/ holds skills copied from other projects. They are tools, not plugin code.
+    { ignores: ['tests/fixtures/', '.claude/'] },
     sonarjs.configs.recommended,
     {
         ...unicorn.configs.recommended,
