@@ -29,6 +29,12 @@ function assertPasses(name, after, languageOptions) {
     assert.deepEqual(findings, [], `${name} fails other readability rules:\n${findings.join('\n')}`);
 }
 
+it('reads the cases of every rule in the readability config', () => {
+    const configured = Object.keys(plugin.configs.readability.rules).map(id => id.replace('ai-feedback/readability/', ''));
+    const covered = Object.keys(CASES_BY_RULE);
+    assert.deepEqual(new Set(configured), new Set(covered));
+});
+
 for (const [rule, cases] of Object.entries(CASES_BY_RULE)) {
     describe(`readability afters: ${rule}`, () => {
         for (const { source, after, languageOptions = DEFAULT_LANGUAGE } of cases) {

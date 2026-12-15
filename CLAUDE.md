@@ -42,6 +42,7 @@ The repository lints itself with the `writing-tests` config. `tests/fixtures/` i
 
 - Each rule has its own test file, `tests/<rule>.test.js`. It calls `runRule` from `tests/support/rule-tester.js`, which runs RuleTester on `node:test`.
 - Each test file starts with a `cases` array of 10 examples from real code. Each example has a `source`, the real `before` code, and an `after` fix. The `before` is an invalid case, and the `after` is a valid case. A new rule needs 10 such examples.
+- Each `after` must pass every rule of its config, not only its own rule. For the `readability` config, `tests/readability-afters.test.js` checks this. A `readability` rule keeps its cases in `tests/cases/<rule>.js`, and its test file imports them. A new `readability` rule must add its case module to `CASES_BY_RULE` in that test, or the test fails.
 - The repository lints its own tests, so its `no-copied-helper` rule fails when two test files define the same helper or string constant. Put a shared helper in `tests/support/`.
 - `tests/validator-e2e/` checks parity with the validator:
   - The numbered `*.test.mjs` files are unchanged copies of `~/.claude/skills/writing-tests/scripts/e2e/`. Do not edit them. If the validator's suite changes, copy them again.
