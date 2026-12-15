@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Fixed waits in test-file helpers and hooks, from real code.
@@ -269,13 +269,14 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-fixed-sleep-in-helper', {
-    valid: [
-        'it("x", async () => { await page.waitForTimeout(5); });',
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-    ],
-    invalid: [
-        { code: 'async function settle(page) { await page.waitForTimeout(500); }', errors: [{ messageId: 'sleep' }] },
-        ...cases.map(({ source, errors, before }) => ({ name: `before: ${source}`, code: before, errors: errors.map(messageId => ({ messageId })) })),
-    ],
-});
+const valid = [
+    'it("x", async () => { await page.waitForTimeout(5); });',
+    ...cases.map(afterCase),
+];
+
+const invalid = [
+    { code: 'async function settle(page) { await page.waitForTimeout(500); }', errors: [{ messageId: 'sleep' }] },
+    ...cases.map(beforeCase),
+];
+
+runRule('writing-tests/no-fixed-sleep-in-helper', { valid, invalid });

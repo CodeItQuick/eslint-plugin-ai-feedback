@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Fixed waits inside test bodies, from real code. Each `after` waits for the condition instead.
@@ -345,15 +345,16 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-fixed-sleep', {
-    valid: [
-        'vi.useFakeTimers(); setTimeout(f, 10);',
-        'await expect(page.getByText("x")).toBeVisible();',
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-    ],
-    invalid: [
-        { code: 'it("x", async () => { await page.waitForTimeout(500); });', errors: 1 },
-        { code: 'it("x", async () => { await new Promise(r => setTimeout(r, 10)); });', errors: 1 },
-        ...cases.map(({ source, errors, before }) => ({ name: `before: ${source}`, code: before, errors: errors.map(messageId => ({ messageId })) })),
-    ],
-});
+const valid = [
+    'vi.useFakeTimers(); setTimeout(f, 10);',
+    'await expect(page.getByText("x")).toBeVisible();',
+    ...cases.map(afterCase),
+];
+
+const invalid = [
+    { code: 'it("x", async () => { await page.waitForTimeout(500); });', errors: 1 },
+    { code: 'it("x", async () => { await new Promise(r => setTimeout(r, 10)); });', errors: 1 },
+    ...cases.map(beforeCase),
+];
+
+runRule('writing-tests/no-fixed-sleep', { valid, invalid });

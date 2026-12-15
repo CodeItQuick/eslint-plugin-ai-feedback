@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * A real clock or random draw in real test-file helpers and hooks, each with a fix.
@@ -180,19 +180,16 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-ambient-input-in-helper', {
-    valid: [
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-        'it("x", () => { expect(Date.now()).toBe(0); });',
-        'const NOW = Date.now();',
-    ],
-    invalid: [
-        ...cases.map(({ source, errors, before }) => ({
-            name: `before: ${source}`,
-            code: before,
-            errors: errors.map(messageId => ({ messageId })),
-        })),
-        { code: 'const stamp = () => new Date();', errors: [{ messageId: 'clock' }] },
-        { code: 'beforeEach(() => { seed = Math.random(); });', errors: [{ messageId: 'random' }] },
-    ],
-});
+const valid = [
+    ...cases.map(afterCase),
+    'it("x", () => { expect(Date.now()).toBe(0); });',
+    'const NOW = Date.now();',
+];
+
+const invalid = [
+    ...cases.map(beforeCase),
+    { code: 'const stamp = () => new Date();', errors: [{ messageId: 'clock' }] },
+    { code: 'beforeEach(() => { seed = Math.random(); });', errors: [{ messageId: 'random' }] },
+];
+
+runRule('writing-tests/no-ambient-input-in-helper', { valid, invalid });

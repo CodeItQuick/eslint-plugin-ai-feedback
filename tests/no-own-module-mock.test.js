@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Mocks of the project's own modules, from trivia-dota-2. Each `after` imports the real module.
@@ -195,15 +195,16 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-own-module-mock', {
-    valid: [
-        'vi.mock("node:fs")',
-        'jest.mock("axios")',
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-    ],
-    invalid: [
-        { code: 'vi.mock("../src/pricing.js")', errors: [{ messageId: 'mocked', data: { path: '../src/pricing.js' } }] },
-        { code: 'jest.mock("@/db")', errors: 1 },
-        ...cases.map(({ source, errors, before }) => ({ name: `before: ${source}`, code: before, errors: errors.map(messageId => ({ messageId })) })),
-    ],
-});
+const valid = [
+    'vi.mock("node:fs")',
+    'jest.mock("axios")',
+    ...cases.map(afterCase),
+];
+
+const invalid = [
+    { code: 'vi.mock("../src/pricing.js")', errors: [{ messageId: 'mocked', data: { path: '../src/pricing.js' } }] },
+    { code: 'jest.mock("@/db")', errors: 1 },
+    ...cases.map(beforeCase),
+];
+
+runRule('writing-tests/no-own-module-mock', { valid, invalid });

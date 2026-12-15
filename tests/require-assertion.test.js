@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { beforeCase, runRule } from './support/rule-tester.js';
 
 const jsx = { parserOptions: { ecmaFeatures: { jsx: true } } };
 
@@ -173,23 +173,19 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/require-assertion', {
-    valid: [
-        ...cases.map(({ source, after, languageOptions = {} }) => ({ name: `after: ${source}`, code: after, languageOptions })),
-        'it("x", () => { expect(1).toBe(1); });',
-        'it("x", () => { assert.equal(1, 1); });',
-        'it("x", () => { expectSaved(row); });',
-        'it("x", () => { nodeAssert.ok(a); });',
-        'it("x", () => { a.should.equal(1); });',
-        'test.todo("later")',
-    ],
-    invalid: [
-        ...cases.map(({ source, errors, before, languageOptions = {} }) => ({
-            name: `before: ${source}`,
-            code: before,
-            errors: errors.map(messageId => ({ messageId })),
-            languageOptions,
-        })),
-        { code: 'it("x", () => { run(); });', errors: [{ messageId: 'unasserted' }] },
-    ],
-});
+const valid = [
+    ...cases.map(({ source, after, languageOptions = {} }) => ({ name: `after: ${source}`, code: after, languageOptions })),
+    'it("x", () => { expect(1).toBe(1); });',
+    'it("x", () => { assert.equal(1, 1); });',
+    'it("x", () => { expectSaved(row); });',
+    'it("x", () => { nodeAssert.ok(a); });',
+    'it("x", () => { a.should.equal(1); });',
+    'test.todo("later")',
+];
+
+const invalid = [
+    ...cases.map(beforeCase),
+    { code: 'it("x", () => { run(); });', errors: [{ messageId: 'unasserted' }] },
+];
+
+runRule('writing-tests/require-assertion', { valid, invalid });

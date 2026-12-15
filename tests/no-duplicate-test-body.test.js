@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Copied test bodies from real code. Each `before` holds the first test and its copy, which sat
@@ -386,16 +386,17 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-duplicate-test-body', {
-    valid: [
-        'it("a", () => { expect(f(1)).toBe(1); }); it("b", () => { expect(f(2)).toBe(2); });',
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-    ],
-    invalid: [
-        {
-            code: 'it("a", () => { expect(f(1)).toBe(1); });\nit("b", () => {\n  // same\n  expect(f(1)).toBe(1);\n});',
-            errors: [{ messageId: 'duplicate', data: { line: 1 }, line: 2 }],
-        },
-        ...cases.map(({ source, errors, before }) => ({ name: `before: ${source}`, code: before, errors: errors.map(messageId => ({ messageId })) })),
-    ],
-});
+const valid = [
+    'it("a", () => { expect(f(1)).toBe(1); }); it("b", () => { expect(f(2)).toBe(2); });',
+    ...cases.map(afterCase),
+];
+
+const invalid = [
+    {
+        code: 'it("a", () => { expect(f(1)).toBe(1); });\nit("b", () => {\n  // same\n  expect(f(1)).toBe(1);\n});',
+        errors: [{ messageId: 'duplicate', data: { line: 1 }, line: 2 }],
+    },
+    ...cases.map(beforeCase),
+];
+
+runRule('writing-tests/no-duplicate-test-body', { valid, invalid });

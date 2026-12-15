@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Comparisons folded into a boolean assertion, from public MIT, Apache-2.0 and BSD test files, each with its fix.
@@ -193,17 +193,18 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-folded-comparison', {
-    valid: [
-        'it("x", () => { expect(a).toBe(b); });',
-        'it("x", () => { expect(a === b).toBe(c); });',
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-    ],
-    invalid: [
-        { code: 'it("x", () => { expect(a === b).toBe(true); });', errors: 1 },
-        { code: 'it("x", () => { assert(a > 2); });', errors: 1 },
-        { code: 'it("x", () => { expect(a !== b).to.be.true; });', errors: 1 },
-        { code: 'it("x", () => { assert.equal(a < b, false); });', errors: 1 },
-        ...cases.map(({ source, errors, before }) => ({ name: `before: ${source}`, code: before, errors: errors.map(messageId => ({ messageId })) })),
-    ],
-});
+const valid = [
+    'it("x", () => { expect(a).toBe(b); });',
+    'it("x", () => { expect(a === b).toBe(c); });',
+    ...cases.map(afterCase),
+];
+
+const invalid = [
+    { code: 'it("x", () => { expect(a === b).toBe(true); });', errors: 1 },
+    { code: 'it("x", () => { assert(a > 2); });', errors: 1 },
+    { code: 'it("x", () => { expect(a !== b).to.be.true; });', errors: 1 },
+    { code: 'it("x", () => { assert.equal(a < b, false); });', errors: 1 },
+    ...cases.map(beforeCase),
+];
+
+runRule('writing-tests/no-folded-comparison', { valid, invalid });

@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Weak assertions from real test files, each with a fix.
@@ -229,24 +229,21 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-weak-assertion', {
-    valid: [
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-        'it("x", () => { expect(a).toBe(3); });',
-        'it("x", () => { expect(a.length).toBeGreaterThan(2); });',
-    ],
-    invalid: [
-        ...cases.map(({ source, errors, before }) => ({
-            name: `before: ${source}`,
-            code: before,
-            errors: errors.map(messageId => ({ messageId })),
-        })),
-        { code: 'it("x", () => { expect(a).toBeDefined(); });', errors: [{ messageId: 'weak', data: { what: 'toBeDefined' } }] },
-        { code: 'it("x", () => { expect(a).not.toBeNull(); });', errors: 1 },
-        { code: 'it("x", () => { expect(a.length).toBeGreaterThan(0); });', errors: 1 },
-        { code: 'it("x", () => { expect(typeof a).toBe("string"); });', errors: 1 },
-        { code: 'it("x", () => { expect(a).to.be.ok; });', errors: 1 },
-        { code: 'it("x", () => { assert.isArray(a); });', errors: 1 },
-        { code: 'it("x", () => { expect(xs.every(x => x > 0)).toBe(true); });', errors: [{ messageId: 'collapsed', data: { what: 'x.every(…)' } }] },
-    ],
-});
+const valid = [
+    ...cases.map(afterCase),
+    'it("x", () => { expect(a).toBe(3); });',
+    'it("x", () => { expect(a.length).toBeGreaterThan(2); });',
+];
+
+const invalid = [
+    ...cases.map(beforeCase),
+    { code: 'it("x", () => { expect(a).toBeDefined(); });', errors: [{ messageId: 'weak', data: { what: 'toBeDefined' } }] },
+    { code: 'it("x", () => { expect(a).not.toBeNull(); });', errors: 1 },
+    { code: 'it("x", () => { expect(a.length).toBeGreaterThan(0); });', errors: 1 },
+    { code: 'it("x", () => { expect(typeof a).toBe("string"); });', errors: 1 },
+    { code: 'it("x", () => { expect(a).to.be.ok; });', errors: 1 },
+    { code: 'it("x", () => { assert.isArray(a); });', errors: 1 },
+    { code: 'it("x", () => { expect(xs.every(x => x > 0)).toBe(true); });', errors: [{ messageId: 'collapsed', data: { what: 'x.every(…)' } }] },
+];
+
+runRule('writing-tests/no-weak-assertion', { valid, invalid });

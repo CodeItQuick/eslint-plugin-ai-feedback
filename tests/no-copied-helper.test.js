@@ -1,4 +1,4 @@
-import { fixture, runRule } from './support/rule-tester.js';
+import { afterCase, beforeCase, fixture, inFixtures, linesOf, runRule } from './support/rule-tester.js';
 
 const SPEC = fixture('copied/spec.test.js');
 
@@ -114,7 +114,7 @@ async function readyApp() {
         source: 'trivia-dota-2@6073bed2^:e2e/lobby-smoke.spec.ts:78',
         file: 'trivia-dota-2/lobby-smoke.spec.js',
         errors: ['copied'],
-        before: [
+        before: linesOf(
             '/** Lobby to the first question. */',
             'async function startQuiz(page, quiz, playerName) {',
             '    await page.goto(\'/\');',
@@ -124,14 +124,14 @@ async function readyApp() {
             'function escapeForRegExp(text) {',
             '    return text.replace(/[.*+?^${}()|[\\]\\\\]/g, \'\\\\$&\');',
             '}',
-        ].join('\n'),
+        ),
         after: `import { startQuiz, playToGameOver } from './support/candidate';`,
     },
     {
         source: 'PokerHandRangeRubyReact@25498b4f:frontend/test/MainPage/Board/EquityCalculations.spec.js:24',
         file: 'PokerHandRangeRubyReact/EquityCalculations.spec.js',
         errors: ['copied'],
-        before: [
+        before: linesOf(
             'const store = configureStore(initialState, history);',
             '',
             'function setup(onMouseOverHandler) {',
@@ -149,7 +149,7 @@ async function readyApp() {
             '    expect(handBoolean).toBe(false);',
             '  });',
             '});',
-        ].join('\n'),
+        ),
         after: `const store = configureStore(initialState, history);
 
 describe("MainPage Container", () => {
@@ -219,33 +219,23 @@ import { sleep, work } from "./support/work"`,
     },
 ];
 
-runRule('writing-tests/no-copied-helper', {
-    valid: cases.map(({ source, file, after }) => ({
-        name: `after: ${source}`,
-        code: after,
-        filename: fixture(`no-copied-helper/${file}`),
-        languageOptions: JSX,
-    })),
-    invalid: cases.map(({ source, file, errors, before }) => ({
-        name: `before: ${source}`,
-        code: before,
-        filename: fixture(`no-copied-helper/${file}`),
-        errors: errors.map(messageId => ({ messageId })),
-        languageOptions: JSX,
-    })),
-});
+const examples = inFixtures(cases, 'no-copied-helper/', JSX);
+const valid = examples.map(afterCase);
+const invalid = examples.map(beforeCase);
 
-runRule('writing-tests/no-copied-helper', {
-    valid: [
-        { code: 'function signIn(page) { return page.goto("/home"); }', filename: SPEC },
-        { code: 'function signIn(page) { return page.goto("/login"); }', filename: fixture('copied/other.test.js') },
-    ],
-    invalid: [
-        {
-            code: 'function logIn(page) {\n  // same code, new name\n  return page.goto("/login");\n}',
-            filename: SPEC,
-            errors: [{ messageId: 'copied', data: { name: 'logIn', other: 'signIn', file: 'tests/fixtures/copied/other.test.js' } }],
-        },
-        { code: 'const WELCOME = "hello there";', filename: SPEC, errors: 1 },
-    ],
-});
+runRule('writing-tests/no-copied-helper', { valid, invalid });
+
+const OTHER = fixture('copied/other.test.js');
+const COPIED = { messageId: 'copied', data: { name: 'logIn', other: 'signIn', file: 'tests/fixtures/copied/other.test.js' } };
+
+const shortValid = [
+    { code: 'function signIn(page) { return page.goto("/home"); }', filename: SPEC },
+    { code: 'function signIn(page) { return page.goto("/login"); }', filename: OTHER },
+];
+
+const shortInvalid = [
+    { code: 'function logIn(page) {\n  // same code, new name\n  return page.goto("/login");\n}', filename: SPEC, errors: [COPIED] },
+    { code: 'const WELCOME = "hello there";', filename: SPEC, errors: 1 },
+];
+
+runRule('writing-tests/no-copied-helper', { valid: shortValid, invalid: shortInvalid });

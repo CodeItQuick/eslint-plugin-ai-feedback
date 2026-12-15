@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * process.env in a test body, from real specs, each with the env stub that the rule message asks for.
@@ -268,18 +268,15 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-env-in-test', {
-    valid: [
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-        'it("x", () => { vi.stubEnv("A", "1"); expect(process.env.A).toBe("1"); });',
-        'const A = process.env.A;',
-    ],
-    invalid: [
-        ...cases.map(({ source, errors, before }) => ({
-            name: `before: ${source}`,
-            code: before,
-            errors: errors.map(messageId => ({ messageId })),
-        })),
-        { code: 'it("x", () => { expect(read(process.env.HOME)).toBe(1); });', errors: 1 },
-    ],
-});
+const valid = [
+    ...cases.map(afterCase),
+    'it("x", () => { vi.stubEnv("A", "1"); expect(process.env.A).toBe("1"); });',
+    'const A = process.env.A;',
+];
+
+const invalid = [
+    ...cases.map(beforeCase),
+    { code: 'it("x", () => { expect(read(process.env.HOME)).toBe(1); });', errors: 1 },
+];
+
+runRule('writing-tests/no-env-in-test', { valid, invalid });

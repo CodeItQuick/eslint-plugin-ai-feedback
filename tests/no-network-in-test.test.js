@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Real network calls inside tests, from public MIT test files, each with a fix that removes the network.
@@ -293,16 +293,17 @@ const cases = [
     /* eslint-enable unicorn/prefer-https */
 ];
 
-runRule('writing-tests/no-network-in-test', {
-    valid: [
-        'vi.stubGlobal("fetch", f); it("x", async () => { await fetch("https://a.test"); });',
-        'it("x", async () => { await fetch("/local"); });',
-        'import { test } from "@playwright/test"; test("x", async () => { await fetch("https://a.test"); });',
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-    ],
-    invalid: [
-        { code: 'it("x", async () => { await fetch("https://api.example.com"); });', errors: 1 },
-        { code: 'it("x", async () => { await axios.get(`https://api.example.com/${id}`); });', errors: 1 },
-        ...cases.map(({ source, errors, before }) => ({ name: `before: ${source}`, code: before, errors: errors.map(messageId => ({ messageId })) })),
-    ],
-});
+const valid = [
+    'vi.stubGlobal("fetch", f); it("x", async () => { await fetch("https://a.test"); });',
+    'it("x", async () => { await fetch("/local"); });',
+    'import { test } from "@playwright/test"; test("x", async () => { await fetch("https://a.test"); });',
+    ...cases.map(afterCase),
+];
+
+const invalid = [
+    { code: 'it("x", async () => { await fetch("https://api.example.com"); });', errors: 1 },
+    { code: 'it("x", async () => { await axios.get(`https://api.example.com/${id}`); });', errors: 1 },
+    ...cases.map(beforeCase),
+];
+
+runRule('writing-tests/no-network-in-test', { valid, invalid });

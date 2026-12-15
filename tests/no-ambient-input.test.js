@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * A real clock or random draw in real test bodies, each with a fix.
@@ -311,20 +311,17 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-ambient-input', {
-    valid: [
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-        'vi.useFakeTimers(); it("x", () => { expect(Date.now()).toBe(0); });',
-        'it("x", () => { expect(new Date("2020-01-01")).toBe(d); });',
-        'vi.spyOn(Math, "random"); it("x", () => { expect(Math.random()).toBe(0.5); });',
-    ],
-    invalid: [
-        ...cases.map(({ source, errors, before }) => ({
-            name: `before: ${source}`,
-            code: before,
-            errors: errors.map(messageId => ({ messageId })),
-        })),
-        { code: 'it("x", () => { expect(Date.now()).toBe(0); });', errors: [{ messageId: 'clock' }] },
-        { code: 'it("x", () => { expect(Math.random()).toBe(0); });', errors: [{ messageId: 'random' }] },
-    ],
-});
+const valid = [
+    ...cases.map(afterCase),
+    'vi.useFakeTimers(); it("x", () => { expect(Date.now()).toBe(0); });',
+    'it("x", () => { expect(new Date("2020-01-01")).toBe(d); });',
+    'vi.spyOn(Math, "random"); it("x", () => { expect(Math.random()).toBe(0.5); });',
+];
+
+const invalid = [
+    ...cases.map(beforeCase),
+    { code: 'it("x", () => { expect(Date.now()).toBe(0); });', errors: [{ messageId: 'clock' }] },
+    { code: 'it("x", () => { expect(Math.random()).toBe(0); });', errors: [{ messageId: 'random' }] },
+];
+
+runRule('writing-tests/no-ambient-input', { valid, invalid });

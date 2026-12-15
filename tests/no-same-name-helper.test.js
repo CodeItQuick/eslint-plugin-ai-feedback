@@ -1,4 +1,4 @@
-import { fixture, runRule } from './support/rule-tester.js';
+import { afterCase, beforeCase, fixture, inFixtures, linesOf, runRule } from './support/rule-tester.js';
 
 const SPEC = fixture('copied/spec.test.js');
 
@@ -154,7 +154,7 @@ const CLAIMS = [
         source: 'PokerHandRangeRubyReact/backend/frontend/src/test/MainPage/Board/index.spec.js:16',
         file: 'PokerHandRangeRubyReact/Board.index.spec.js',
         errors: ['drifted'],
-        before: [
+        before: linesOf(
             'function setup(onMouseOverHandler) {',
             '  let enzymeWrapper = (',
             '    <Provider store={store}>',
@@ -164,8 +164,8 @@ const CLAIMS = [
             '',
             '  return enzymeWrapper;',
             '}',
-        ].join('\n'),
-        after: [
+        ),
+        after: linesOf(
             'function setupBoard(onMouseOverHandler) {',
             '  let enzymeWrapper = (',
             '    <Provider store={store}>',
@@ -175,7 +175,7 @@ const CLAIMS = [
             '',
             '  return enzymeWrapper;',
             '}',
-        ].join('\n'),
+        ),
     },
     {
         source: 'TddSqlLite/typescript/tests/Database/internals/btree.test.ts:4',
@@ -192,27 +192,14 @@ const CLAIMS = [
     },
 ];
 
-runRule('writing-tests/no-same-name-helper', {
-    valid: cases.map(({ source, file, after }) => ({
-        name: `after: ${source}`,
-        code: after,
-        filename: fixture(`no-same-name-helper/${file}`),
-        languageOptions: JSX,
-    })),
-    invalid: cases.map(({ source, file, errors, before }) => ({
-        name: `before: ${source}`,
-        code: before,
-        filename: fixture(`no-same-name-helper/${file}`),
-        errors: errors.map(messageId => ({ messageId })),
-        languageOptions: JSX,
-    })),
-});
+const examples = inFixtures(cases, 'no-same-name-helper/', JSX);
+const valid = examples.map(afterCase);
+const invalid = examples.map(beforeCase);
 
-runRule('writing-tests/no-same-name-helper', {
-    valid: [{ code: 'function openCart(page) { return page.goto("/cart"); }', filename: SPEC }],
-    invalid: [{
-        code: 'function openCart(page, id) { return page.goto(`/cart/${id}`); }',
-        filename: SPEC,
-        errors: [{ messageId: 'drifted', data: { name: 'openCart', files: 'tests/fixtures/copied/other.test.js' } }],
-    }],
-});
+runRule('writing-tests/no-same-name-helper', { valid, invalid });
+
+const DRIFTED = { messageId: 'drifted', data: { name: 'openCart', files: 'tests/fixtures/copied/other.test.js' } };
+const shortValid = [{ code: 'function openCart(page) { return page.goto("/cart"); }', filename: SPEC }];
+const shortInvalid = [{ code: 'function openCart(page, id) { return page.goto(`/cart/${id}`); }', filename: SPEC, errors: [DRIFTED] }];
+
+runRule('writing-tests/no-same-name-helper', { valid: shortValid, invalid: shortInvalid });

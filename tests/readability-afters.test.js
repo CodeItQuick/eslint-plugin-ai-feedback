@@ -20,26 +20,39 @@ const linter = new Linter();
 function findingsIn(code, languageOptions) {
     const config = { plugins: { 'ai-feedback': plugin }, rules: plugin.configs.readability.rules, languageOptions };
     const messages = linter.verify(code, config);
-    return messages.map(message => `${message.ruleId} ${message.line}:${message.column} ${message.message}`);
+    const findings = messages.map(message => `${message.ruleId} ${message.line}:${message.column} ${message.message}`);
+    return findings;
 }
 
 /** Asserts that `after` gives no finding of any readability rule. */
 function assertPasses(name, after, languageOptions) {
     const findings = findingsIn(after, languageOptions);
-    assert.deepEqual(findings, [], `${name} fails other readability rules:\n${findings.join('\n')}`);
+    const listed = findings.join('\n');
+    const failure = `${name} fails other readability rules:\n${listed}`;
+    assert.deepEqual(findings, [], failure);
 }
 
+/** A rule ID without the plugin and config prefix. */
+const shortId = id => id.replace('ai-feedback/readability/', '');
+
 it('reads the cases of every rule in the readability config', () => {
-    const configured = Object.keys(plugin.configs.readability.rules).map(id => id.replace('ai-feedback/readability/', ''));
-    const covered = Object.keys(CASES_BY_RULE);
-    assert.deepEqual(new Set(configured), new Set(covered));
+    const ids = Object.keys(plugin.configs.readability.rules);
+    const shortIds = ids.map(shortId);
+    const configured = new Set(shortIds);
+    const ruleNames = Object.keys(CASES_BY_RULE);
+    const covered = new Set(ruleNames);
+    assert.deepEqual(configured, covered);
 });
 
-for (const [rule, cases] of Object.entries(CASES_BY_RULE)) {
-    describe(`readability afters: ${rule}`, () => {
+const ruleCases = Object.entries(CASES_BY_RULE);
+for (const [rule, cases] of ruleCases) {
+    const suite = `readability afters: ${rule}`;
+    describe(suite, () => {
         for (const { source, after, languageOptions = DEFAULT_LANGUAGE } of cases) {
             const name = `${rule}: ${source}`;
-            it(name, () => assertPasses(name, after, languageOptions));
+            it(name, () => {
+                assertPasses(name, after, languageOptions);
+            });
         }
     });
 }

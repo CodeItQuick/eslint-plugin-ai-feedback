@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Expected values that a module constant names, from real test files, each with its fix.
@@ -186,16 +186,17 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-named-expected-value', {
-    valid: [
-        'const EXPECTED = 3; it("x", () => { expect(f(EXPECTED)).toBe(3); });',
-        'import { LIMIT } from "./x.js"; it("x", () => { expect(a).toBe(LIMIT); });',
-        'const ITEMS = [1]; it("x", () => { expect(a).toEqual(ITEMS); });',
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-    ],
-    invalid: [
-        { code: 'const EXPECTED = 3; it("x", () => { expect(f()).toBe(EXPECTED); });', errors: [{ messageId: 'named', data: { name: 'EXPECTED' } }] },
-        { code: 'export const LABEL = "Patience"; it("x", () => { assert.equal(label(), LABEL); });', errors: 1 },
-        ...cases.map(({ source, errors, before }) => ({ name: `before: ${source}`, code: before, errors: errors.map(messageId => ({ messageId })) })),
-    ],
-});
+const valid = [
+    'const EXPECTED = 3; it("x", () => { expect(f(EXPECTED)).toBe(3); });',
+    'import { LIMIT } from "./x.js"; it("x", () => { expect(a).toBe(LIMIT); });',
+    'const ITEMS = [1]; it("x", () => { expect(a).toEqual(ITEMS); });',
+    ...cases.map(afterCase),
+];
+
+const invalid = [
+    { code: 'const EXPECTED = 3; it("x", () => { expect(f()).toBe(EXPECTED); });', errors: [{ messageId: 'named', data: { name: 'EXPECTED' } }] },
+    { code: 'export const LABEL = "Patience"; it("x", () => { assert.equal(label(), LABEL); });', errors: 1 },
+    ...cases.map(beforeCase),
+];
+
+runRule('writing-tests/no-named-expected-value', { valid, invalid });

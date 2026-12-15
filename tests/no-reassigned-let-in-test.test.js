@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Reassigned lets from real test files, each with a fix.
@@ -277,18 +277,15 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-reassigned-let-in-test', {
-    valid: [
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-        'it("x", () => { let a = 1; expect(a).toBe(1); });',
-        'let a; beforeEach(() => { a = 1; });',
-    ],
-    invalid: [
-        ...cases.map(({ source, errors, before }) => ({
-            name: `before: ${source}`,
-            code: before,
-            errors: errors.map(messageId => ({ messageId })),
-        })),
-        { code: 'it("x", () => { let total = 1; total += 2; expect(total).toBe(3); });', errors: [{ messageId: 'reassigned', data: { name: 'total' } }] },
-    ],
-});
+const valid = [
+    ...cases.map(afterCase),
+    'it("x", () => { let a = 1; expect(a).toBe(1); });',
+    'let a; beforeEach(() => { a = 1; });',
+];
+
+const invalid = [
+    ...cases.map(beforeCase),
+    { code: 'it("x", () => { let total = 1; total += 2; expect(total).toBe(3); });', errors: [{ messageId: 'reassigned', data: { name: 'total' } }] },
+];
+
+runRule('writing-tests/no-reassigned-let-in-test', { valid, invalid });

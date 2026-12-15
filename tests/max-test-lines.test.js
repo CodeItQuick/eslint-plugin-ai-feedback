@@ -1,12 +1,18 @@
 import parser from '@typescript-eslint/parser';
-import { runRule } from './support/rule-tester.js';
+import { afterCase, beforeCase, linesOf, runRule } from './support/rule-tester.js';
 
-const bodyOfLines = lines => `it("x", () => {\n${'  expect(1).toBe(1);\n'.repeat(lines)}});`;
+const ASSERTION_LINE = '  expect(1).toBe(1);\n';
+
+/** A test body of `lines` assertions. */
+function bodyOfLines(lines) {
+    const body = ASSERTION_LINE.repeat(lines);
+    return `it("x", () => {\n${body}});`;
+}
 
 const jsx = { parserOptions: { ecmaFeatures: { jsx: true } } };
 
 /** JSX lines, kept out of template literals, whose braces read as a missed interpolation. */
-const scenarioLoader = [
+const scenarioLoader = linesOf(
     '      <Provider store={store}>',
     '        <ScenarioLoader',
     '          onHide={() => null}',
@@ -15,13 +21,13 @@ const scenarioLoader = [
     '          token="Bearer dummy"',
     '        />',
     '      </Provider>',
-].join('\n');
+);
 
-const scenarioLoaderOnOneLine = [
+const scenarioLoaderOnOneLine = linesOf(
     '      <Provider store={store}>',
     '        <ScenarioLoader onHide={() => null} active={true} onCloseModal={false} token="Bearer dummy" />',
     '      </Provider>',
-].join('\n');
+);
 
 /**
  * Test bodies over 30 lines, from real code. No source history holds a fix, so each `after`
@@ -719,22 +725,16 @@ test('POST /auth/reset-password lets the new password log in', async () => {
     },
 ];
 
-/** Passes a case's own language options through, when it has them. */
-const withOptions = ({ languageOptions = {} }, test) => ({ ...test, languageOptions });
+const valid = [
+    bodyOfLines(30),
+    { code: bodyOfLines(5), options: [{ max: 5 }] },
+    ...cases.map(afterCase),
+];
 
-runRule('writing-tests/max-test-lines', {
-    valid: [
-        bodyOfLines(30),
-        { code: bodyOfLines(5), options: [{ max: 5 }] },
-        ...cases.map(item => withOptions(item, { name: `after: ${item.source}`, code: item.after })),
-    ],
-    invalid: [
-        { code: bodyOfLines(31), errors: [{ messageId: 'long', data: { lines: 31, max: 30 } }] },
-        { code: bodyOfLines(6), options: [{ max: 5 }], errors: [{ messageId: 'long', data: { lines: 6, max: 5 } }] },
-        ...cases.map(item => withOptions(item, {
-            name: `before: ${item.source}`,
-            code: item.before,
-            errors: item.errors.map(messageId => ({ messageId })),
-        })),
-    ],
-});
+const invalid = [
+    { code: bodyOfLines(31), errors: [{ messageId: 'long', data: { lines: 31, max: 30 } }] },
+    { code: bodyOfLines(6), options: [{ max: 5 }], errors: [{ messageId: 'long', data: { lines: 6, max: 5 } }] },
+    ...cases.map(beforeCase),
+];
+
+runRule('writing-tests/max-test-lines', { valid, invalid });

@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Shared lets from public specs (MIT or Apache-2.0), each with a fix. No local project had one.
@@ -313,15 +313,16 @@ describe('todos', () => {
     },
 ];
 
-runRule('writing-tests/no-shared-state', {
-    valid: [
-        'let cart; beforeEach(() => { cart = []; }); it("x", () => { cart = [1]; expect(cart).toEqual([1]); });',
-        'let cart; it("x", () => { let cart = 1; cart = 2; expect(cart).toBe(2); });',
-        'let n = 0; function bump() { n++; }',
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-    ],
-    invalid: [
-        { code: 'let count = 0; it("a", () => { count++; expect(count).toBe(1); });', errors: [{ messageId: 'shared', data: { name: 'count' } }] },
-        ...cases.map(({ source, errors, before }) => ({ name: `before: ${source}`, code: before, errors: errors.map(messageId => ({ messageId })) })),
-    ],
-});
+const valid = [
+    'let cart; beforeEach(() => { cart = []; }); it("x", () => { cart = [1]; expect(cart).toEqual([1]); });',
+    'let cart; it("x", () => { let cart = 1; cart = 2; expect(cart).toBe(2); });',
+    'let n = 0; function bump() { n++; }',
+    ...cases.map(afterCase),
+];
+
+const invalid = [
+    { code: 'let count = 0; it("a", () => { count++; expect(count).toBe(1); });', errors: [{ messageId: 'shared', data: { name: 'count' } }] },
+    ...cases.map(beforeCase),
+];
+
+runRule('writing-tests/no-shared-state', { valid, invalid });

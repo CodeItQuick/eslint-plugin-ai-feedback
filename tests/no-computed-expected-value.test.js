@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Computed expected values from real test files, each with a fix.
@@ -252,20 +252,17 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-computed-expected-value', {
-    valid: [
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-        'it("x", () => { expect(total(2)).toBe(2.16); });',
-        'it("x", () => { expect(a).toBe(-1); });',
-        'it("x", () => { expect(a).toBe("id-" + id); });',
-        'it("x", () => { expect(a).toBe(LIMIT); });',
-    ],
-    invalid: [
-        ...cases.map(({ source, errors, before }) => ({
-            name: `before: ${source}`,
-            code: before,
-            errors: errors.map(messageId => ({ messageId })),
-        })),
-        { code: 'it("x", () => { expect(total(amount)).toBe(amount * 1.08); });', errors: [{ messageId: 'computed', data: { expression: 'amount * 1.08' } }] },
-    ],
-});
+const valid = [
+    ...cases.map(afterCase),
+    'it("x", () => { expect(total(2)).toBe(2.16); });',
+    'it("x", () => { expect(a).toBe(-1); });',
+    'it("x", () => { expect(a).toBe("id-" + id); });',
+    'it("x", () => { expect(a).toBe(LIMIT); });',
+];
+
+const invalid = [
+    ...cases.map(beforeCase),
+    { code: 'it("x", () => { expect(total(amount)).toBe(amount * 1.08); });', errors: [{ messageId: 'computed', data: { expression: 'amount * 1.08' } }] },
+];
+
+runRule('writing-tests/no-computed-expected-value', { valid, invalid });

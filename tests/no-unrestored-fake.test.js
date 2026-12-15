@@ -1,4 +1,4 @@
-import { fixture, runRule } from './support/rule-tester.js';
+import { afterCase, beforeCase, fixture, inFixtures, runRule } from './support/rule-tester.js';
 
 const STUBS = 'import { stubScore, resetScore, freezeClock } from "./support/stubs.js"; ';
 
@@ -323,42 +323,36 @@ afterEach(() => {
     },
 ];
 
-runRule('writing-tests/no-unrestored-fake', {
-    valid: [
-        'beforeEach(() => { vi.useFakeTimers(); }); afterEach(() => { vi.useRealTimers(); });',
-        'it("x", () => { const s = vi.spyOn(a, "b"); }); afterAll(() => { vi.restoreAllMocks(); });',
-        'const original = Math.random; it("x", () => { Math.random = () => 0; }); afterEach(() => { Math.random = original; });',
-        ...cases.map(({ source, file, after }) => ({ name: `after: ${source}`, code: after, ...(file && { filename: fixture(file) }) })),
-    ],
-    invalid: [
-        { code: 'it("x", () => { vi.useFakeTimers(); expect(1).toBe(1); vi.useRealTimers(); });', errors: [{ messageId: 'leak' }] },
-        { code: 'it("x", () => { sinon.stub(a, "b"); });', errors: 1 },
-        { code: 'it("x", () => { vi.stubEnv("A", "1"); }); afterEach(() => { vi.restoreAllMocks(); });', errors: 1 },
-        ...cases.map(({ source, file, errors, before }) => ({
-            name: `before: ${source}`,
-            code: before,
-            errors: errors.map(messageId => ({ messageId })),
-            ...(file && { filename: fixture(file) }),
-        })),
-    ],
-});
+const examples = inFixtures(cases, '');
 
-runRule('writing-tests/no-unrestored-fake', {
-    valid: [
-        { code: STUBS + 'it("x", () => { stubScore(1); }); afterEach(resetScore);', filename: fixture('spec.test.js') },
-        { code: STUBS + 'it("x", () => { stubScore(1); }); afterEach(() => { resetScore(); });', filename: fixture('spec.test.js') },
-        { code: STUBS + 'it("x", () => { freezeClock(); });', filename: fixture('spec.test.js') },
-    ],
-    invalid: [
-        {
-            code: STUBS + 'it("x", () => { stubScore(1); });',
-            filename: fixture('spec.test.js'),
-            errors: [{ messageId: 'helperLeak', data: { helper: 'stubScore', from: './support/stubs.js', what: 'vi.stubGlobal()', needs: 'unstubAllGlobals()' } }],
-        },
-        {
-            code: 'it("x", async () => { const { stubScore: stub } = await import("./support/stubs.js"); stub(1); });',
-            filename: fixture('spec.test.js'),
-            errors: 1,
-        },
-    ],
-});
+const valid = [
+    'beforeEach(() => { vi.useFakeTimers(); }); afterEach(() => { vi.useRealTimers(); });',
+    'it("x", () => { const s = vi.spyOn(a, "b"); }); afterAll(() => { vi.restoreAllMocks(); });',
+    'const original = Math.random; it("x", () => { Math.random = () => 0; }); afterEach(() => { Math.random = original; });',
+    ...examples.map(afterCase),
+];
+
+const invalid = [
+    { code: 'it("x", () => { vi.useFakeTimers(); expect(1).toBe(1); vi.useRealTimers(); });', errors: [{ messageId: 'leak' }] },
+    { code: 'it("x", () => { sinon.stub(a, "b"); });', errors: 1 },
+    { code: 'it("x", () => { vi.stubEnv("A", "1"); }); afterEach(() => { vi.restoreAllMocks(); });', errors: 1 },
+    ...examples.map(beforeCase),
+];
+
+runRule('writing-tests/no-unrestored-fake', { valid, invalid });
+
+const SPEC = fixture('spec.test.js');
+const HELPER_LEAK = { messageId: 'helperLeak', data: { helper: 'stubScore', from: './support/stubs.js', what: 'vi.stubGlobal()', needs: 'unstubAllGlobals()' } };
+
+const helperValid = [
+    { code: `${STUBS}it("x", () => { stubScore(1); }); afterEach(resetScore);`, filename: SPEC },
+    { code: `${STUBS}it("x", () => { stubScore(1); }); afterEach(() => { resetScore(); });`, filename: SPEC },
+    { code: `${STUBS}it("x", () => { freezeClock(); });`, filename: SPEC },
+];
+
+const helperInvalid = [
+    { code: `${STUBS}it("x", () => { stubScore(1); });`, filename: SPEC, errors: [HELPER_LEAK] },
+    { code: 'it("x", async () => { const { stubScore: stub } = await import("./support/stubs.js"); stub(1); });', filename: SPEC, errors: 1 },
+];
+
+runRule('writing-tests/no-unrestored-fake', { valid: helperValid, invalid: helperInvalid });

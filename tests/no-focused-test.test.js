@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Focused tests from public repositories. Each `source` is the file before the commit that removed the `.only`,
@@ -170,19 +170,16 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-focused-test', {
-    valid: [
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-        'it("x", () => {})',
-        'thing.only()',
-    ],
-    invalid: [
-        ...cases.map(({ source, errors, before }) => ({
-            name: `before: ${source}`,
-            code: before,
-            errors: errors.map(messageId => ({ messageId })),
-        })),
-        { code: 'it.only("x", () => {})', errors: 1 },
-        { code: 'test.describe.only("x", () => {})', errors: 1 },
-    ],
-});
+const valid = [
+    ...cases.map(afterCase),
+    'it("x", () => {})',
+    'thing.only()',
+];
+
+const invalid = [
+    ...cases.map(beforeCase),
+    { code: 'it.only("x", () => {})', errors: 1 },
+    { code: 'test.describe.only("x", () => {})', errors: 1 },
+];
+
+runRule('writing-tests/no-focused-test', { valid, invalid });

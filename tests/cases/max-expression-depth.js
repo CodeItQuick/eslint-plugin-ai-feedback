@@ -1,3 +1,5 @@
+import { linesOf } from '../support/rule-tester.js';
+
 /**
  * Dense statements from real projects, each with a fix.
  * The rule reports each `before` at `depth`, and does not report the `after`.
@@ -158,13 +160,13 @@ export const cases = [
         source: 'trivia-dota-2/frontend/scripts/check-tokens.mjs:21',
         depth: 6,
         // Single quotes keep the backticks and `${name}` as text.
-        before: [
+        before: linesOf(
             'function hasUncoveredControl(text, coveredClasses) {',
             '    return [...text.matchAll(INTERACTIVE_TAG)].some(([tag]) =>',
             '        !coveredClasses.some(name => new RegExp(`class="[^"]*\\\\b${name}\\\\b`).test(tag)));',
             '}',
-        ].join('\n'),
-        after: [
+        ),
+        after: linesOf(
             'function hasClass(tag, name) {',
             '    const pattern = `class="[^"]*\\\\b${name}\\\\b`;',
             '    const classPattern = new RegExp(pattern);',
@@ -185,7 +187,7 @@ export const cases = [
             '    const hasUncovered = tags.some(isUncovered);',
             '    return hasUncovered;',
             '}',
-        ].join('\n'),
+        ),
     },
     {
         source: 'trivia-dota-2/server/src/app.js:567',

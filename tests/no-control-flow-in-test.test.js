@@ -1,4 +1,4 @@
-import { runRule } from './support/rule-tester.js';
+import { runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Branches and loops in real test bodies, each with a fix.
@@ -269,26 +269,23 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-control-flow-in-test', {
-    valid: [
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-        'describe("x", () => { for (const c of cases) it(c.name, () => { expect(f(c.in)).toBe(c.out); }); });',
-        'function helper(x) { if (x) return 1; }',
-        'test.skip(isWindows, "reason")',
-    ],
-    invalid: [
-        ...cases.map(({ source, errors, before }) => ({
-            name: `before: ${source}`,
-            code: before,
-            errors: errors.map(messageId => ({ messageId })),
-        })),
-        { code: 'it("x", () => { if (a) expect(a).toBe(1); });', errors: [{ messageId: 'controlFlow', data: { kind: 'if' } }] },
-        { code: 'test("x", async () => { try { await f(); } catch (e) { expect(e).toBe(1); } });', errors: 1 },
-        { code: 'it("x", () => { items.forEach(i => expect(i).toBe(1)); });', errors: [{ data: { kind: 'forEach' }, messageId: 'controlFlow' }] },
-        { code: 'it("x", () => { const v = a ?? b; expect(v).toBe(1); });', errors: 1 },
-        // The validator does not report &&. This plugin does on purpose: `ready && expect(a).toBe(1)` skips the assertion.
-        { code: 'it("x", () => { ready && expect(a).toBe(1); });', errors: [{ messageId: 'controlFlow', data: { kind: '&& fallback' } }] },
-        { code: 'it("x", () => { for (const i of xs) expect(i).toBe(1); });', errors: 1 },
-        { code: 'it.each([1])("x %s", n => { expect(n ? 1 : 2).toBe(1); });', errors: 1 },
-    ],
-});
+const valid = [
+    ...cases.map(afterCase),
+    'describe("x", () => { for (const c of cases) it(c.name, () => { expect(f(c.in)).toBe(c.out); }); });',
+    'function helper(x) { if (x) return 1; }',
+    'test.skip(isWindows, "reason")',
+];
+
+const invalid = [
+    ...cases.map(beforeCase),
+    { code: 'it("x", () => { if (a) expect(a).toBe(1); });', errors: [{ messageId: 'controlFlow', data: { kind: 'if' } }] },
+    { code: 'test("x", async () => { try { await f(); } catch (e) { expect(e).toBe(1); } });', errors: 1 },
+    { code: 'it("x", () => { items.forEach(i => expect(i).toBe(1)); });', errors: [{ data: { kind: 'forEach' }, messageId: 'controlFlow' }] },
+    { code: 'it("x", () => { const v = a ?? b; expect(v).toBe(1); });', errors: 1 },
+    // The validator does not report &&. This plugin does on purpose: `ready && expect(a).toBe(1)` skips the assertion.
+    { code: 'it("x", () => { ready && expect(a).toBe(1); });', errors: [{ messageId: 'controlFlow', data: { kind: '&& fallback' } }] },
+    { code: 'it("x", () => { for (const i of xs) expect(i).toBe(1); });', errors: 1 },
+    { code: 'it.each([1])("x %s", n => { expect(n ? 1 : 2).toBe(1); });', errors: 1 },
+];
+
+runRule('writing-tests/no-control-flow-in-test', { valid, invalid });

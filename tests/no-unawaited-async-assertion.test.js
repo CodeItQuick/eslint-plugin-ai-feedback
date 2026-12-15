@@ -1,4 +1,4 @@
-import { PW, runRule } from './support/rule-tester.js';
+import { PW, runRule, afterCase, beforeCase } from './support/rule-tester.js';
 
 /**
  * Async assertions with no await, from real specs, each with the await that the rule message asks for.
@@ -222,22 +222,19 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-unawaited-async-assertion', {
-    valid: [
-        ...cases.map(({ source, after }) => ({ name: `after: ${source}`, code: after })),
-        'it("x", async () => { await expect(p).resolves.toBe(1); });',
-        'it("x", () => expect(p).rejects.toThrow());',
-        'it("x", () => { return expect(p).resolves.toBe(1); });',
-        'it("x", async () => { expect(locator).toBeVisible(); });',
-    ],
-    invalid: [
-        ...cases.map(({ source, errors, before }) => ({
-            name: `before: ${source}`,
-            code: before,
-            errors: errors.map(messageId => ({ messageId })),
-        })),
-        { code: 'it("x", async () => { expect(p).resolves.toBe(1); });', errors: 1 },
-        { code: 'it("x", async () => { expect.poll(() => n).toBe(1); });', errors: 1 },
-        { code: 'import { test, expect } from "@playwright/test"; test("x", async ({ page }) => { expect(page.getByText("x")).toBeVisible(); });', errors: 1 },
-    ],
-});
+const valid = [
+    ...cases.map(afterCase),
+    'it("x", async () => { await expect(p).resolves.toBe(1); });',
+    'it("x", () => expect(p).rejects.toThrow());',
+    'it("x", () => { return expect(p).resolves.toBe(1); });',
+    'it("x", async () => { expect(locator).toBeVisible(); });',
+];
+
+const invalid = [
+    ...cases.map(beforeCase),
+    { code: 'it("x", async () => { expect(p).resolves.toBe(1); });', errors: 1 },
+    { code: 'it("x", async () => { expect.poll(() => n).toBe(1); });', errors: 1 },
+    { code: 'import { test, expect } from "@playwright/test"; test("x", async ({ page }) => { expect(page.getByText("x")).toBeVisible(); });', errors: 1 },
+];
+
+runRule('writing-tests/no-unawaited-async-assertion', { valid, invalid });

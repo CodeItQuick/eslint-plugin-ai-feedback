@@ -1,5 +1,5 @@
 import tsParser from '@typescript-eslint/parser';
-import { runRule } from './support/rule-tester.js';
+import { afterCase, beforeCase, runRule } from './support/rule-tester.js';
 
 /**
  * Console output in real test bodies, each with a fix. Where the history holds the fix, `after` is that fix.
@@ -294,19 +294,15 @@ const cases = [
     },
 ];
 
-runRule('writing-tests/no-console-in-test', {
-    valid: [
-        'function debug() { console.log(1); }',
-        'it("x", () => { console.error(e); });',
-        ...cases.map(({ source, after, languageOptions }) => ({ name: `after: ${source}`, code: after, ...(languageOptions && { languageOptions }) })),
-    ],
-    invalid: [
-        { code: 'it("x", () => { console.log(result); });', errors: 1 },
-        ...cases.map(({ source, errors, before, languageOptions }) => ({
-            name: `before: ${source}`,
-            code: before,
-            errors: errors.map(messageId => ({ messageId })),
-            ...(languageOptions && { languageOptions }),
-        })),
-    ],
-});
+const valid = [
+    'function debug() { console.log(1); }',
+    'it("x", () => { console.error(e); });',
+    ...cases.map(afterCase),
+];
+
+const invalid = [
+    { code: 'it("x", () => { console.log(result); });', errors: 1 },
+    ...cases.map(beforeCase),
+];
+
+runRule('writing-tests/no-console-in-test', { valid, invalid });
