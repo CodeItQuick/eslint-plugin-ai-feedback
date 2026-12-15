@@ -5,15 +5,15 @@ const WHERE = { test: 'inside a test body', helper: 'in a test-file helper or ho
 /** One rule for each place, so that a test body can fail while a helper only warns, as the validator does. */
 function ambientRule(place) {
     const meta = {
-    type: place === 'test' ? 'problem' : 'suggestion',
-    docs: { description: `Report a real clock or random draw ${WHERE[place]}, in a file that does not control it` },
-    messages: {
-        clock: `{{what}} ${WHERE[place]} reads the real clock, an input that the test does not control. `
-            + 'Use fake timers and set the system time, then restore real timers in an after-hook.',
-        random: `Math.random() ${WHERE[place]} is an input that the test does not control. `
-            + 'Spy on Math.random to return a fixed value, and restore the spy in an after-hook.',
-    },
-    schema: [],
+        type: place === 'test' ? 'problem' : 'suggestion',
+        docs: { description: `Report a real clock or random draw ${WHERE[place]}, in a file that does not control it` },
+        messages: {
+            clock: `{{what}} ${WHERE[place]} reads the real clock, an input that the test does not control. `
+                + 'Use fake timers and set the system time, then restore real timers in an after-hook.',
+            random: `Math.random() ${WHERE[place]} is an input that the test does not control. `
+                + 'Spy on Math.random to return a fixed value, and restore the spy in an after-hook.',
+        },
+        schema: [],
     };
     return {
         meta,
