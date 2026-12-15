@@ -21,6 +21,6 @@ export default [
             'unicorn/no-array-callback-reference': 'off',
         },
     },
-    aiFeedback.configs['writing-tests'],
+    aiFeedback.configs['writing-tests-info'],
     aiFeedback.configs.readability,
 ];

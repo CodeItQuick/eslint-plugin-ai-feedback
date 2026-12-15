@@ -28,7 +28,7 @@ Do not give `node --test` a directory. It reads a directory as a module and fail
 npx eslint .
 ```
 
-The repository lints itself with the `writing-tests` config. `tests/fixtures/` is ignored, because its files hold findings on purpose.
+The repository lints itself with the `writing-tests-info` config. `tests/fixtures/` is ignored, because its files hold findings on purpose.
 
 ## Architecture
 
