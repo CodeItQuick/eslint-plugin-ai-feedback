@@ -228,12 +228,14 @@ const valid = [
     'it("x", () => expect(p).rejects.toThrow());',
     'it("x", () => { return expect(p).resolves.toBe(1); });',
     'it("x", async () => { expect(locator).toBeVisible(); });',
+    'import { test, expect } from "@playwright/test"; test("x", async ({ page }) => { await expect(page.getByText("x")).toBeVisible().catch(() => {}); });',
 ];
 
 const invalid = [
     ...cases.map(beforeCase),
     { code: 'it("x", async () => { expect(p).resolves.toBe(1); });', errors: 1 },
     { code: 'it("x", async () => { expect.poll(() => n).toBe(1); });', errors: 1 },
+    { code: 'it("x", async () => { expect(p).resolves.toBe(1).catch(() => {}); });', errors: 1 },
     { code: 'import { test, expect } from "@playwright/test"; test("x", async ({ page }) => { expect(page.getByText("x")).toBeVisible(); });', errors: 1 },
 ];
 

@@ -6,6 +6,19 @@ const WEB_FIRST = new Set(['toBeVisible', 'toBeHidden', 'toBeEnabled', 'toBeDisa
     'toHaveValue', 'toHaveValues', 'toHaveAttribute', 'toHaveClass', 'toHaveCSS', 'toHaveId', 'toHaveJSProperty', 'toHaveRole',
     'toHaveAccessibleName', 'toHaveAccessibleDescription', 'toHaveScreenshot', 'toPass', 'toBeOK']);
 
+const PROMISE_METHODS = new Set(['then', 'catch', 'finally']);
+
+/** `.catch(…)` after `node`: a promise method that `node` is the object of, and that is called. */
+const isPromiseMethodCall = node => node.parent.type === 'MemberExpression' && PROMISE_METHODS.has(node.parent.property.name)
+    && node.parent.parent.type === 'CallExpression';
+
+/** The call that ends the chain: `expect(x).toBeVisible().catch(…)` for the matcher call `expect(x).toBeVisible()`. */
+function promiseChainEnd(top) {
+    let end = top;
+    while (isPromiseMethodCall(end)) end = end.parent.parent;
+    return end;
+}
+
 export default {
     meta: {
         type: 'problem',
@@ -24,9 +37,10 @@ export default {
                 const async = isPoll || names.includes('resolves') || names.includes('rejects') || (playwright && WEB_FIRST.has(matcher));
                 const isReported = async && enclosingTest(context, node);
                 if (!isReported) return;
-                const { parent } = top;
+                const end = promiseChainEnd(top);
+                const { parent } = end;
                 const isAwaited = parent.type === 'AwaitExpression' || parent.type === 'ReturnStatement'
-                    || (parent.type === 'ArrowFunctionExpression' && parent.body === top);
+                    || (parent.type === 'ArrowFunctionExpression' && parent.body === end);
                 if (!isAwaited) context.report({ node: top, messageId: 'unawaited' });
             },
         };
