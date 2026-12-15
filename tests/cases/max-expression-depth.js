@@ -15,9 +15,12 @@ export const cases = [
         after: `function summary(questionerTypes, playerId) {
             const entries = questionerTypes.map(type => {
                 const key = this.key(playerId, type);
-                return [type, { progress: this.progress.get(key) ?? 0, complete: this.completed.has(key) }];
+                const progress = this.progress.get(key) ?? 0;
+                const complete = this.completed.has(key);
+                return [type, { progress, complete }];
             });
-            return Object.fromEntries(entries);
+            const byType = Object.fromEntries(entries);
+            return byType;
         }`,
     },
     {
@@ -30,8 +33,10 @@ export const cases = [
         }`,
         after: `function expectedColumns(expected) {
             const rows = [];
-            for (const [table, byMigration] of Object.entries(expected)) {
-                for (const [migration, columns] of Object.entries(byMigration)) {
+            const tables = Object.entries(expected);
+            for (const [table, byMigration] of tables) {
+                const migrations = Object.entries(byMigration);
+                for (const [migration, columns] of migrations) {
                     for (const column of columns) rows.push({ table, column, migration });
                 }
             }
@@ -49,14 +54,16 @@ export const cases = [
             ];
         }`,
         after: `function orderProblems(lesson, keys) {
-            const unknown = lesson.order.filter(key => !keys.includes(key));
-            const missing = keys.filter(key => !lesson.order.includes(key));
-            const repeated = keys.filter(key => countOf(lesson.order, key) > 1);
-            return [
-                ...unknown.map(key => \`\${lesson.id}: order names \${key}, which the lesson does not have\`),
-                ...missing.map(key => \`\${lesson.id}: order leaves out \${key}\`),
-                ...repeated.map(key => \`\${lesson.id}: order names \${key} twice\`),
-            ];
+            const isUnknown = key => !keys.includes(key);
+            const isMissing = key => !lesson.order.includes(key);
+            const isRepeated = key => countOf(lesson.order, key) > 1;
+            const unknown = lesson.order.filter(isUnknown);
+            const missing = keys.filter(isMissing);
+            const repeated = keys.filter(isRepeated);
+            const unknownLines = unknown.map(key => \`\${lesson.id}: order names \${key}, which the lesson does not have\`);
+            const missingLines = missing.map(key => \`\${lesson.id}: order leaves out \${key}\`);
+            const repeatedLines = repeated.map(key => \`\${lesson.id}: order names \${key} twice\`);
+            return [...unknownLines, ...missingLines, ...repeatedLines];
         }`,
     },
     {
@@ -69,10 +76,13 @@ export const cases = [
             ]).map(rest => [slot, ...rest]));
         }`,
         after: `function orderingsOf(slots) {
-            return slots.flatMap((slot, index) => {
+            const orderings = slots.flatMap((slot, index) => {
                 const others = slots.filter((_, other) => other !== index);
-                return orderingsOf(others).map(rest => [slot, ...rest]);
+                const rests = orderingsOf(others);
+                const withSlot = rests.map(rest => [slot, ...rest]);
+                return withSlot;
             });
+            return orderings;
         }`,
     },
     {
@@ -84,12 +94,16 @@ export const cases = [
                 .map(stem => \`\${lesson.id}: text contains the question stem "\${stem}"\`);
         }`,
         after: `function containsStem(strings, stem) {
-            return strings.some(text => text.includes(stem));
+            const includesStem = text => text.includes(stem);
+            const contains = strings.some(includesStem);
+            return contains;
         }
 
         function stemProblems(lesson, stems, lessonStrings) {
-            const quoted = stems.filter(stem => containsStem(lessonStrings, stem));
-            return quoted.map(stem => \`\${lesson.id}: text contains the question stem "\${stem}"\`);
+            const isQuoted = stem => containsStem(lessonStrings, stem);
+            const quoted = stems.filter(isQuoted);
+            const problems = quoted.map(stem => \`\${lesson.id}: text contains the question stem "\${stem}"\`);
+            return problems;
         }`,
     },
     {
@@ -103,14 +117,16 @@ export const cases = [
             ];
         }`,
         after: `function groupProblems(ofArea, placed, area) {
-            const unplaced = ofArea.filter(id => !placed.includes(id));
-            const doubled = ofArea.filter(id => countOf(placed, id) > 1);
-            const unknown = placed.filter(id => !ofArea.includes(id));
-            return [
-                ...unplaced.map(id => \`\${id}: in no \${area} group\`),
-                ...doubled.map(id => \`\${id}: in two \${area} groups\`),
-                ...unknown.map(id => \`\${area} groups: unknown lesson \${id}\`),
-            ];
+            const isUnplaced = id => !placed.includes(id);
+            const isDoubled = id => countOf(placed, id) > 1;
+            const isUnknown = id => !ofArea.includes(id);
+            const unplaced = ofArea.filter(isUnplaced);
+            const doubled = ofArea.filter(isDoubled);
+            const unknown = placed.filter(isUnknown);
+            const unplacedLines = unplaced.map(id => \`\${id}: in no \${area} group\`);
+            const doubledLines = doubled.map(id => \`\${id}: in two \${area} groups\`);
+            const unknownLines = unknown.map(id => \`\${area} groups: unknown lesson \${id}\`);
+            return [...unplacedLines, ...doubledLines, ...unknownLines];
         }`,
     },
     {
@@ -122,12 +138,15 @@ export const cases = [
             .map(([area, rows]) => \`    \${JSON.stringify(area)}: \${indent(JSON.stringify(rows, undefined, 4))},\`)
             .join('\\n');`,
         after: `function withFolklore(area) {
-            return [area, folkloreOf(area)];
+            const rows = folkloreOf(area);
+            return [area, rows];
         }
 
         function entryOf([area, rows]) {
+            const name = JSON.stringify(area);
             const json = JSON.stringify(rows, undefined, 4);
-            return \`    \${JSON.stringify(area)}: \${indent(json)},\`;
+            const indented = indent(json);
+            return \`    \${name}: \${indented},\`;
         }
 
         const pairs = areas.map(withFolklore);
@@ -147,16 +166,24 @@ export const cases = [
         ].join('\n'),
         after: [
             'function hasClass(tag, name) {',
-            '    return new RegExp(`class="[^"]*\\\\b${name}\\\\b`).test(tag);',
+            '    const pattern = `class="[^"]*\\\\b${name}\\\\b`;',
+            '    const classPattern = new RegExp(pattern);',
+            '    const matches = classPattern.test(tag);',
+            '    return matches;',
             '}',
             '',
             'function hasCoveredClass(tag, coveredClasses) {',
-            '    return coveredClasses.some(name => hasClass(tag, name));',
+            '    const hasName = name => hasClass(tag, name);',
+            '    const isCovered = coveredClasses.some(hasName);',
+            '    return isCovered;',
             '}',
             '',
             'function hasUncoveredControl(text, coveredClasses) {',
-            '    const tags = Array.from(text.matchAll(INTERACTIVE_TAG), match => match[0]);',
-            '    return tags.some(tag => !hasCoveredClass(tag, coveredClasses));',
+            '    const matches = text.matchAll(INTERACTIVE_TAG);',
+            '    const tags = Array.from(matches, match => match[0]);',
+            '    const isUncovered = tag => !hasCoveredClass(tag, coveredClasses);',
+            '    const hasUncovered = tags.some(isUncovered);',
+            '    return hasUncovered;',
             '}',
         ].join('\n'),
     },
@@ -166,9 +193,11 @@ export const cases = [
         before: `const trackLessonIds = allLessons
             .filter(lesson => track.branches.some(branch => areaOf(branch.id) === lesson.area))
             .map(lesson => lesson.id);`,
-        after: `const areas = track.branches.map(branch => areaOf(branch.id));
+        after: `const areaOfBranch = branch => areaOf(branch.id);
+        const areas = track.branches.map(areaOfBranch);
         const trackAreas = new Set(areas);
-        const trackLessons = allLessons.filter(lesson => trackAreas.has(lesson.area));
+        const isTrackLesson = lesson => trackAreas.has(lesson.area);
+        const trackLessons = allLessons.filter(isTrackLesson);
         const trackLessonIds = trackLessons.map(lesson => lesson.id);`,
     },
     {
@@ -183,7 +212,8 @@ export const cases = [
             const withNull = quoted.replace(/None/g, 'null');
             const withTrue = withNull.replace(/True/g, 'true');
             const json = withTrue.replace(/False/g, 'false');
-            return JSON.parse(json);
+            const genres = JSON.parse(json);
+            return genres;
         }`,
     },
 ];

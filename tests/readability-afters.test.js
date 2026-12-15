@@ -15,16 +15,6 @@ const CASES_BY_RULE = {
 
 /** Each `after` that fails another readability rule today, by test name. A fix must remove its entry. */
 const KNOWN_FAILURES = new Set([
-    'max-expression-depth: recommendation-engine-products/index.js:56',
-    'max-expression-depth: trivia-dota-2/domain/scripts/checks/lesson-check.ts:230',
-    'max-expression-depth: trivia-dota-2/domain/scripts/checks/lesson-check.ts:355',
-    'max-expression-depth: trivia-dota-2/domain/scripts/checks/lesson-check.ts:67',
-    'max-expression-depth: trivia-dota-2/domain/scripts/generate-citations.mjs:245',
-    'max-expression-depth: trivia-dota-2/domain/src/questioners/folklore-questioner.ts:136',
-    'max-expression-depth: trivia-dota-2/frontend/scripts/check-tokens.mjs:21',
-    'max-expression-depth: trivia-dota-2/server/src/app.js:567',
-    'max-expression-depth: trivia-dota-2/server/src/branch-progress.js:73',
-    'max-expression-depth: trivia-dota-2/server/src/schema-check.js:50',
     'no-chained-array-method: PokerHandRangeRubyReact/backend/cdk-sample/lib/my-rails-fargate-stack.ts:67',
     'no-chained-array-method: TddSqlLite/typescript/src/Database/Table.ts:33',
     'no-chained-array-method: cli/lib/base-cmd.js:51',
