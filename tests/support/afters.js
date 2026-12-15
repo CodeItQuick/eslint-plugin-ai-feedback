@@ -2,16 +2,32 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import nodePath from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Linter } from 'eslint';
 import plugin from '../../index.js';
 
 const DEFAULT_LANGUAGE = { ecmaVersion: 'latest', sourceType: 'module' };
 /** An example without a file name is linted as a test file. */
 const DEFAULT_FILENAME = 'spec.test.js';
+/**
+ * The cross-file rules read the test files under `cwd`. The case modules folder holds none, so an example without a
+ * file is not compared with the tests of this repository. An example with a file runs from the folder of that file.
+ */
+const here = import.meta.url;
+const CASES_FOLDER = new URL('../cases/', here);
+const DEFAULT_CWD = fileURLToPath(CASES_FOLDER);
+
+function cwdOf(example) {
+    if (example.cwd) return example.cwd;
+    const folder = example.filename ? nodePath.dirname(example.filename) : DEFAULT_CWD;
+    return folder;
+}
 
 /** Each finding of the rules on `code`, one line each. */
 function findingsIn(code, rules, example) {
-    const { filename = DEFAULT_FILENAME, languageOptions, cwd } = example;
+    const { filename = DEFAULT_FILENAME, languageOptions } = example;
+    const cwd = cwdOf(example);
     const language = { ...DEFAULT_LANGUAGE, ...languageOptions };
     // An unused disable comment is the linter's report, not a rule's. A real example can carry one.
     const linterOptions = { reportUnusedDisableDirectives: 'off' };

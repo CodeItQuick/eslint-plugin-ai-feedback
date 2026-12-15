@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import plugin from '../index.js';
 import { checkAfters, shortId } from './support/afters.js';
 import { cases as noComputedExpectedValueCases } from './cases/no-computed-expected-value.js';
+import { cases as noControlFlowInHelperCases } from './cases/no-control-flow-in-helper.js';
+import { cases as noControlFlowInTestCases } from './cases/no-control-flow-in-test.js';
+import { cases as noDuplicateTestBodyCases } from './cases/no-duplicate-test-body.js';
 import { cases as noFixedSleepCases } from './cases/no-fixed-sleep.js';
 import { cases as noFixedSleepInHelperCases } from './cases/no-fixed-sleep-in-helper.js';
 import { cases as noFoldedComparisonCases } from './cases/no-folded-comparison.js';
@@ -23,6 +26,9 @@ import { cases as requireAssertionCases } from './cases/require-assertion.js';
  */
 const CASES_BY_RULE = {
     'no-computed-expected-value': noComputedExpectedValueCases,
+    'no-control-flow-in-helper': noControlFlowInHelperCases,
+    'no-control-flow-in-test': noControlFlowInTestCases,
+    'no-duplicate-test-body': noDuplicateTestBodyCases,
     'no-fixed-sleep': noFixedSleepCases,
     'no-fixed-sleep-in-helper': noFixedSleepInHelperCases,
     'no-folded-comparison': noFoldedComparisonCases,
