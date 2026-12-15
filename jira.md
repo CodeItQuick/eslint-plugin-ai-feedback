@@ -5,6 +5,7 @@
 | ID | Epic | Description |
 |----|------|-------------|
 | E1 | Cross-checked afters | Each rule keeps its real examples in `tests/cases/`, and each `after` passes every rule of its config |
+| E2 | Afters check | Make the afters check tell a finding to fix from a finding that the rule message says to keep |
 
 ---
 
@@ -277,6 +278,32 @@ it reads it. It stays in the test file as `ASSIGNED_FIRST`. The rule now has 9 e
 
 ---
 
+## E2 Afters check
+
+### AIF-14 · Let an after keep a finding that its rule message says to keep
+**Type:** Tech Debt | **Priority:** P3
+**Discovered by:** E1, AIF-5, AIF-8 and AIF-9 | **Depends on:** nothing
+
+The afters check fails on any finding. Some rule messages tell the agent to keep the code in some cases. The
+`no-control-flow-in-helper` message says "If the helper only drives the app, keep it", and the `no-weak-assertion`
+message says "If 'it exists' is the whole contract, keep it". The check cannot express that, so E1 rewrote afters to
+avoid the finding:
+
+- AIF-9 turned two fixed-count helper loops into `Array.from({ length: turns }, ...)`.
+- AIF-8 turned a loop that fills a room into a `reduce` over `register` calls.
+- AIF-5 turned `toBeGreaterThan(0)` on a scroll distance into `not.toBe(0)`.
+
+Each rewrite passes the check, but it hides the same code from the rule. An agent that reads these afters learns to
+dodge the rule, not to keep code that the message allows.
+
+**Acceptance criteria**
+
+- An example can list the findings that its `after` keeps, each with the reason from the rule message.
+- The check fails when an `after` has a finding that the example does not list, or lists a finding that does not occur.
+- The three rewrites above go back to the real code, with the kept finding listed.
+
+---
+
 ## Summary
 
 | ID | Title | Epic | Priority | Complete? |
@@ -294,3 +321,4 @@ it reads it. It stays in the test file as `ASSIGNED_FIRST`. The rule now has 9 e
 | AIF-11 | Require a case module for every rule | E1 Cross-checked afters | P2 | Yes |
 | AIF-12 | Find a tenth real example for no-focused-test | E1 Cross-checked afters | P3 | Yes |
 | AIF-13 | Find a tenth real example for no-shared-state | E1 Cross-checked afters | P3 | Yes |
+| AIF-14 | Let an after keep a finding that its rule message says to keep | E2 Afters check | P3 | No |
