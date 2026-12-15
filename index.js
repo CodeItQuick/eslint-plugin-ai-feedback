@@ -113,6 +113,8 @@ plugin.configs = {
             'ai-feedback/readability/max-expression-depth': 'warn',
             'ai-feedback/readability/name-before-use': 'warn',
             'ai-feedback/readability/no-chained-array-method': 'warn',
+            /** ESLint's own rule: braces around the body of every if, else, for, while and do. */
+            curly: ['warn', 'all'],
         },
     },
 };
