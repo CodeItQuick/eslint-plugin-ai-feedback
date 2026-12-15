@@ -1,6 +1,8 @@
 import { describe } from 'node:test';
 import { check, fails, passes, spec } from './lint-cli.mjs';
 
+const OWN = path => `mock of your own module ${path}; a mock of domain code couples the test to it`;
+
 /** One spec file whose single test body is `lines` lines of assertions. */
 const testOfLines = lines => ({
     'spec.test.ts': "it('scores every answer', () => {\n"
@@ -22,8 +24,6 @@ describe('10. A test that is hard to read or change', () => {
     });
 
     describe('a mock of your own module (info, with --info only)', () => {
-        const OWN = path => `mock of your own module ${path}; a mock of domain code couples the test to it`;
-
         check('reports a relative path, which is the project\'s own code', spec`
             vi.mock('../src/scoring');
 

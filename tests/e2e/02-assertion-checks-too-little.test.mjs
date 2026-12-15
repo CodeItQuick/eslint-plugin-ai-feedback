@@ -1,6 +1,9 @@
 import { describe } from 'node:test';
 import { check, fails, passes, spec } from './lint-cli.mjs';
 
+const COLLAPSED = name => `spec.test.ts:2: expect(${name}(…)) collapses to a boolean; compare the value with a matcher so a failure shows it`;
+const COMPUTED = expression => `spec.test.ts:2: the expected value is computed (${expression}); write the literal that it gives, unless it relates two values that the test read`;
+
 describe('2. An assertion that checks too little', () => {
     describe('a test with no assertion', () => {
         check('fails when the test only acts', spec`
@@ -126,8 +129,6 @@ describe('2. An assertion that checks too little', () => {
     });
 
     describe('a boolean collapsed by every, some, has or a similar call', () => {
-        const COLLAPSED = name => `spec.test.ts:2: expect(${name}(…)) collapses to a boolean; compare the value with a matcher so a failure shows it`;
-
         check('warns on every with toBe(true), which hides the element that broke it', spec`
             it('disables the buttons', () => {
                 expect(buttons.every(button => button.disabled)).toBe(true);
@@ -471,8 +472,6 @@ describe('2. An assertion that checks too little', () => {
     });
 
     describe('an expected value that the test computes', () => {
-        const COMPUTED = expression => `spec.test.ts:2: the expected value is computed (${expression}); write the literal that it gives, unless it relates two values that the test read`;
-
         check('warns on a formula copied from the code under test', spec`
             it('totals a discounted order with tax', () => {
                 expect(total(order)).toBe(amount * (1 - discount) * 1.08);

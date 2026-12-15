@@ -1,6 +1,9 @@
 import { describe } from 'node:test';
 import { check, fails, passes, spec } from './lint-cli.mjs';
 
+const held = (name, method) => `spec.test.ts:5: ${name} holds a one-time ${method}() read, and expect(${name}) checks it once; use expect.poll or a web-first matcher, which retries`;
+const logged = line => `spec.test.ts:${line}: console output inside a test body; assert the value or delete the line`;
+
 const UNAWAITED = 'async assertion with no await, so the test can end before it runs';
 const oneTimeRead = method => `expect(await …${method}()) reads the page once; use a web-first matcher, which retries`;
 
@@ -156,8 +159,6 @@ describe('9. An assertion that runs too early', () => {
     });
 
     describe('a one-time read held in a variable', () => {
-        const held = (name, method, line) => `spec.test.ts:${line}: ${name} holds a one-time ${method}() read, and expect(${name}) checks it once; use expect.poll or a web-first matcher, which retries`;
-
         check('warns on evaluate held in a variable and asserted later', spec`
             import { test, expect } from '@playwright/test';
 
@@ -166,7 +167,7 @@ describe('9. An assertion that runs too early', () => {
                 const steps = await page.evaluate(() => document.querySelectorAll('.step').length);
                 expect(steps).toBe(3);
             });
-        `, passes(1, { held: [held('steps', 'evaluate', 5)] }));
+        `, passes(1, { held: [held('steps', 'evaluate')] }));
 
         check('warns on textContent held in a variable, when a property of it is asserted', spec`
             import { test, expect } from '@playwright/test';
@@ -176,7 +177,7 @@ describe('9. An assertion that runs too early', () => {
                 const heading = await page.getByRole('heading').textContent();
                 expect(heading.trim()).toBe('Score');
             });
-        `, passes(1, { held: [held('heading', 'textContent', 5)] }));
+        `, passes(1, { held: [held('heading', 'textContent')] }));
 
         check('passes when the variable is never asserted', spec`
             import { test, expect } from '@playwright/test';
@@ -221,8 +222,6 @@ describe('9. An assertion that runs too early', () => {
     });
 
     describe('console output inside a test', () => {
-        const logged = line => `spec.test.ts:${line}: console output inside a test body; assert the value or delete the line`;
-
         check('warns on console.log, which computes a probe and checks nothing', spec`
             it('gates the motion', () => {
                 const reduced = readMotion();

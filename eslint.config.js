@@ -7,8 +7,6 @@ export default [
     sonarjs.configs.recommended,
     {
         ...unicorn.configs.recommended,
-        // The numbered e2e files came from the validator's suite, and are not lint-clean yet.
-        ignores: ['tests/e2e/[0-9]*.test.mjs'],
         rules: {
             ...unicorn.configs.recommended.rules,
             // The ESLint AST uses null.
