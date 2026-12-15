@@ -8,9 +8,11 @@ import { cases as noFixedSleepInHelperCases } from './cases/no-fixed-sleep-in-he
 import { cases as noFoldedComparisonCases } from './cases/no-folded-comparison.js';
 import { cases as heldReadCases } from './cases/no-held-read.js';
 import { cases as namedValueCases } from './cases/no-named-expected-value.js';
+import { cases as noOneTimeReadAssertionCases } from './cases/no-one-time-read-assertion.js';
 import { cases as ownMockCases } from './cases/no-own-module-mock.js';
 import { cases as noReassignedLetInTestCases } from './cases/no-reassigned-let-in-test.js';
 import { cases as noSharedStateCases } from './cases/no-shared-state.js';
+import { cases as noUnawaitedAsyncAssertionCases } from './cases/no-unawaited-async-assertion.js';
 import { cases as noUnrestoredFakeCases } from './cases/no-unrestored-fake.js';
 import { cases as noWeakAssertionCases } from './cases/no-weak-assertion.js';
 import { cases as requireAssertionCases } from './cases/require-assertion.js';
@@ -26,9 +28,11 @@ const CASES_BY_RULE = {
     'no-folded-comparison': noFoldedComparisonCases,
     'no-held-read': heldReadCases,
     'no-named-expected-value': namedValueCases,
+    'no-one-time-read-assertion': noOneTimeReadAssertionCases,
     'no-own-module-mock': ownMockCases,
     'no-reassigned-let-in-test': noReassignedLetInTestCases,
     'no-shared-state': noSharedStateCases,
+    'no-unawaited-async-assertion': noUnawaitedAsyncAssertionCases,
     'no-unrestored-fake': noUnrestoredFakeCases,
     'no-weak-assertion': noWeakAssertionCases,
     'require-assertion': requireAssertionCases,
