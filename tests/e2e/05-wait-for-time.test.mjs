@@ -1,5 +1,5 @@
 import { describe } from 'node:test';
-import { check, fails, passes, spec } from './validator-cli.mjs';
+import { check, fails, passes, spec } from './lint-cli.mjs';
 
 describe('5. A wait for a time, not for a condition', () => {
     describe('a fixed sleep', () => {

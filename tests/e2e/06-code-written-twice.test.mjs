@@ -1,5 +1,5 @@
 import { describe } from 'node:test';
-import { check, code, fails, passes, spec } from './validator-cli.mjs';
+import { check, code, fails, passes, spec } from './lint-cli.mjs';
 
 describe('6. Code written twice', () => {
     describe('a helper copied into two spec files', () => {

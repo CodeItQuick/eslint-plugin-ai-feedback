@@ -1,5 +1,5 @@
 import { describe } from 'node:test';
-import { check, fails, passes, spec } from './validator-cli.mjs';
+import { check, fails, passes, spec } from './lint-cli.mjs';
 
 /** One spec file whose single test body is `lines` lines of assertions. */
 const testOfLines = lines => ({

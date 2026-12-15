@@ -1,5 +1,5 @@
 import { describe } from 'node:test';
-import { check, fails, passes, spec } from './validator-cli.mjs';
+import { check, fails, passes, spec } from './lint-cli.mjs';
 
 describe('2. An assertion that checks too little', () => {
     describe('a test with no assertion', () => {

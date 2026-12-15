@@ -1,5 +1,5 @@
 import { describe } from 'node:test';
-import { check, code, fails, passes, spec } from './validator-cli.mjs';
+import { check, code, fails, passes, spec } from './lint-cli.mjs';
 
 describe('4. A fake, spy or stub left in place after the test', () => {
     describe('fake timers', () => {

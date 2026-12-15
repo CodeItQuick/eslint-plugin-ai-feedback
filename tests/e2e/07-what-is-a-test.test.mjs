@@ -1,5 +1,5 @@
 import { describe } from 'node:test';
-import { check, code, fails, passes, spec } from './validator-cli.mjs';
+import { check, code, fails, passes, spec } from './lint-cli.mjs';
 
 describe('7. What the validator reads as a test', () => {
     describe('the test callback', () => {

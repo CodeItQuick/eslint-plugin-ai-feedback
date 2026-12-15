@@ -1,5 +1,5 @@
 import { describe } from 'node:test';
-import { check, fails, passes, spec } from './validator-cli.mjs';
+import { check, fails, passes, spec } from './lint-cli.mjs';
 
 const UNAWAITED = 'async assertion with no await, so the test can end before it runs';
 const oneTimeRead = method => `expect(await …${method}()) reads the page once; use a web-first matcher, which retries`;

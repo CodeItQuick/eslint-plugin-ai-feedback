@@ -1,5 +1,5 @@
 import { describe } from 'node:test';
-import { check, fails, passes, spec } from './validator-cli.mjs';
+import { check, fails, passes, spec } from './lint-cli.mjs';
 
 describe('3. An input that the test does not control', () => {
     describe('the clock', () => {

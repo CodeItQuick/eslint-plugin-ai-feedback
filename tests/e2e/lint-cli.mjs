@@ -1,14 +1,12 @@
-// Runs the validator's e2e cases against this plugin.
+// Runs the end-to-end cases of the writing-tests config.
 //
-// The *.test.mjs files in this folder are copies of
-// ~/.claude/skills/writing-tests/scripts/e2e/*.test.mjs, unchanged. They import
-// `check`, `fails`, `passes`, `code` and `spec` from './validator-cli.mjs'. This
-// file gives them the same API, but lints each case with ESLint and the
-// `writing-tests` config instead of running validate-tests.mjs.
+// Each *.test.mjs file in this folder imports `check`, `fails`, `passes`, `code`
+// and `spec` from here. A case writes its files into a fresh folder, lints the
+// folder with ESLint and the `writing-tests` config, and compares the exit status
+// and each finding's kind, file and line. It does not compare the message text.
 //
-// The validator and ESLint word their messages differently, so a case compares
-// the exit status and each finding's kind, file and line, not the text.
-// Recopy the case files when the validator's suite changes.
+// The cases came from the deprecated validate-tests.mjs. The kinds of finding
+// in `KINDS` keep the validator's names.
 import { it } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -34,7 +32,7 @@ export const fails = (files, findings) => ({ status: 1, findings: expectedFindin
 /** The run passes: exit 0, with any info and warnings in `findings`. */
 export const passes = (files, findings = {}) => ({ status: 0, findings: expectedFindings(findings) });
 
-/** Each rule, or rule and message, by the validator's kind of finding. */
+/** Each rule, or rule and message, by its kind of finding. */
 const KINDS = {
     'no-own-module-mock': 'mockedOwn',
     'no-reassigned-let-in-test': 'reassigned',
@@ -66,7 +64,7 @@ const KINDS = {
     'no-one-time-read-assertion': 'unretried',
 };
 
-/** The validator reports these by file, with no line. */
+/** These kinds are reported by file, with no line. */
 const BY_FILE = new Set(['copied', 'sameName']);
 
 /**
@@ -83,15 +81,15 @@ function expectedFindings(findings) {
 }
 
 const configFor = info => [
-    // The folders the validator skips.
+    // Built, installed and hidden folders.
     { ignores: ['**/.*/', '**/node_modules/', '**/dist/', '**/build/', '**/coverage/'] },
     { files: ['**/*.{ts,tsx,mts,cts}'], languageOptions: { parser: tsParser } },
     plugin.configs[info ? 'writing-tests-info' : 'writing-tests'],
-    // The plugin's default limit is 30. The validator's cases expect its limit of 20.
+    // The plugin's default limit is 30. The cases were written for a limit of 20.
     { files: plugin.configs['writing-tests'].files, rules: { 'ai-feedback/writing-tests/max-test-lines': ['warn', { max: 20 }] } },
 ];
 
-/** The roots in the case's `.claude/writing-tests/config.json`, as the validator reads them with no path. */
+/** The roots in the case's `.claude/writing-tests/config.json`, which a run with no path lints. */
 function defaultRoots(folder) {
     const config = nodePath.join(folder, '.claude', 'writing-tests', 'config.json');
     return statSync(config, { throwIfNoEntry: false }) ? JSON.parse(readFileSync(config, 'utf8')).roots : ['.'];
@@ -120,7 +118,7 @@ async function lint(folder, flags, paths) {
     return { status: results.some(result => result.errorCount > 0) ? 1 : 0, findings };
 }
 
-/** One case: the plugin's result on `files`, with `flags` and `paths` as the validator CLI takes them, is `expected`. */
+/** One case: the plugin's result on `files`, linted at `paths`, is `expected`. `--info` in `flags` adds the info rules. */
 export function check(title, files, expected, flags = [], paths = ['.']) {
     it(title, async context => assert.deepEqual(await lint(folderWith(context, files), flags, paths), expected));
 }

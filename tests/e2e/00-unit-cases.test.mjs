@@ -3,7 +3,7 @@
 // deprecated. Each expected result is what both gave then: the exit status and
 // every finding of every kind.
 import { describe } from 'node:test';
-import { check } from './validator-cli.mjs';
+import { check } from './lint-cli.mjs';
 
 const inTest = body => `it('does one thing', () => {\n${body}\n});\n`;
 const one = source => ({ 's.test.ts': source });

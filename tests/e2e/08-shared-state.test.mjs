@@ -1,5 +1,5 @@
 import { describe } from 'node:test';
-import { check, passes, spec } from './validator-cli.mjs';
+import { check, passes, spec } from './lint-cli.mjs';
 
 describe('8. State shared between tests', () => {
     describe('a variable that one test assigns and the next test reads', () => {
