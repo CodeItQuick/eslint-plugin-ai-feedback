@@ -39,7 +39,9 @@ export const cases = [
             for (const [table, byMigration] of tables) {
                 const migrations = Object.entries(byMigration);
                 for (const [migration, columns] of migrations) {
-                    for (const column of columns) rows.push({ table, column, migration });
+                    for (const column of columns) {
+                        rows.push({ table, column, migration });
+                    }
                 }
             }
             return rows;

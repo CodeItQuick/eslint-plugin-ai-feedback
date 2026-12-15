@@ -11,7 +11,9 @@ export const cases = [
         }`,
         after: `const leaks = [...LEAKS, MATH_RANDOM];
         for (const leak of leaks) {
-            if (!isRestored(leak)) reportLeak(leak);
+            if (!isRestored(leak)) {
+                reportLeak(leak);
+            }
         }`,
     },
     {
@@ -22,7 +24,11 @@ export const cases = [
         };`,
         after: `const markTests = node => {
             const ancestors = context.sourceCode.getAncestors(node);
-            for (const ancestor of ancestors) if (isTestCall(ancestor)) asserted.add(ancestor);
+            for (const ancestor of ancestors) {
+                if (isTestCall(ancestor)) {
+                    asserted.add(ancestor);
+                }
+            }
         };`,
     },
     {
@@ -85,9 +91,13 @@ export const cases = [
         after: `function check(node) {
             const expected = expectedOf(node);
             const isComputed = expected && !nameRead(expected) && hasArithmetic(expected);
-            if (!isComputed) return;
+            if (!isComputed) {
+                return;
+            }
             const test = enclosingTest(context, node);
-            if (!test) return;
+            if (!test) {
+                return;
+            }
             reportComputed(expected);
         }`,
     },
@@ -134,7 +144,9 @@ export const cases = [
         }`,
         after: `function definitionsIn(context, path) {
             const file = parseFile(context, path);
-            if (!file) return [];
+            if (!file) {
+                return [];
+            }
             const definitions = definitionsOf(file.ast);
             const withPaths = definitions.map(definition => ({ ...definition, path }));
             return withPaths;

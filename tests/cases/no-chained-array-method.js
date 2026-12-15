@@ -114,7 +114,9 @@ export const cases = [
         before: '[...results].sort(localeCompare).forEach(key => output.standard(key));',
         after: `const keys = [...results];
         const sortedKeys = keys.sort(localeCompare);
-        for (const key of sortedKeys) output.standard(key);`,
+        for (const key of sortedKeys) {
+            output.standard(key);
+        }`,
     },
     {
         source: 'cli/lib/base-cmd.js:51',
