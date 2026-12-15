@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This repository is an ESLint plugin, `eslint-plugin-ai-feedback`. Its rules replace checks that a skill gave an AI agent in prose or in a custom script. A rule message is the feedback that the agent reads. Each message must say what is wrong and what to do.
 
-Each skill that is ported becomes one config in `index.js`. The `writing-tests` config ports `~/.claude/skills/writing-tests/scripts/validate-tests.mjs`. A validator failure is an `error`, and a validator warning is a `warn`.
+Each skill that is ported becomes one config in `index.js`. The `writing-tests` config started as a port of the skill's `validate-tests.mjs`. That validator is deprecated, so the plugin is now the reference, and each severity is the plugin's own decision. The severities keep the validator's split for now: a failure is an `error`, and a warning is a `warn`.
 
 ## Commands
 
@@ -44,11 +44,8 @@ The repository lints itself with the `writing-tests` config. `tests/fixtures/` i
 - Each test file starts with a `cases` array of 10 examples from real code. Each example has a `source`, the real `before` code, and an `after` fix. The `before` is an invalid case, and the `after` is a valid case. A new rule needs 10 such examples.
 - Each `after` must pass every rule of its config, not only its own rule. For the `readability` config, `tests/readability-afters.test.js` checks this. A `readability` rule keeps its cases in `tests/cases/<rule>.js`, and its test file imports them. A new `readability` rule must add its case module to `CASES_BY_RULE` in that test, or the test fails.
 - The repository lints its own tests, so its `no-copied-helper` rule fails when two test files define the same helper or string constant. Put a shared helper in `tests/support/`.
-- `tests/validator-e2e/` checks parity with the validator:
-  - The numbered `*.test.mjs` files are unchanged copies of `~/.claude/skills/writing-tests/scripts/e2e/`. Do not edit them. If the validator's suite changes, copy them again.
-  - `validator-cli.mjs` replaces the validator's harness. It lints each case with ESLint and compares the exit status and the kind, file and line of each finding. When you add a rule that ports a validator check, add its rule ID to `KINDS`.
-  - `00-unit-cases.test.mjs` runs each source through the installed validator and through the plugin, and compares every finding. If the validator is not installed, these cases are skipped.
-- The README lists the intentional differences from the validator. Keep that list current.
+- `tests/e2e/` holds end-to-end cases. Each case writes files into a folder, lints the folder with the `writing-tests` config, and compares the exit status and the kind, file and line of each finding. The harness is `tests/e2e/lint-cli.mjs`. When you add a `writing-tests` rule, add its rule ID to `KINDS` there.
+- The cases in `tests/e2e/` came from the deprecated validator, and the repository owns them. Edit them like any other test.
 
 ## Commit Messages
 

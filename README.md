@@ -20,8 +20,8 @@ For TypeScript test files, add the `typescript-eslint` parser for the same `file
 
 ### `writing-tests`
 
-Ported from `~/.claude/skills/writing-tests/scripts/validate-tests.mjs`.
-A validator failure is an `error`. A validator warning is a `warn`.
+Started as a port of the writing-tests skill's `validate-tests.mjs`, which is deprecated. This config is now the reference.
+Each severity keeps the validator's split for now: a validator failure is an `error`, and a validator warning is a `warn`.
 Each rule ID has the `writing-tests/` prefix, for example `ai-feedback/writing-tests/no-focused-test`.
 
 | Rule | Level | Catches |
@@ -54,7 +54,7 @@ Each rule ID has the `writing-tests/` prefix, for example `ai-feedback/writing-t
 
 ### `writing-tests-info`
 
-The `writing-tests` rules, plus the validator's `--info` lines as warnings:
+The `writing-tests` rules, plus these info rules as warnings:
 
 | Rule | Catches |
 |------|---------|
@@ -113,23 +113,13 @@ Reports an array method that is called on the result of another array method, su
 - `no-copied-helper` and `no-same-name-helper` read every test file under the working directory. If `.claude/writing-tests/config.json` lists `roots`, they read only those roots.
 - `no-unrestored-fake` reads each module that the spec imports from a relative path, one level deep.
 - A file that does not parse is skipped.
-- Each copy of a pair gets a report, so the counts are twice the validator's counts.
+- Each copy of a pair gets a report.
 
-## Parity with validate-tests.mjs
+## Origin
 
-`tests/validator-e2e/` runs the validator's own cases against the plugin:
-
-- The `0*-*.test.mjs` and `10-*.test.mjs` files are unchanged copies of `~/.claude/skills/writing-tests/scripts/e2e/`. Their `validator-cli.mjs` is replaced by one that lints with ESLint. It compares the exit status and the kind, file and line of each finding.
-- `00-unit-cases.test.mjs` runs each source from `validate-tests.test.mjs` through the installed validator and through the plugin, and compares every finding. If the validator is not installed, these cases are skipped.
-
-If the validator's suite changes, copy the e2e files again.
-
-These differences are intentional:
-
-- `max-test-lines` defaults to 30. The validator uses 20. The parity tests set 20.
-- `no-control-flow-in-test` also reports `&&`. The validator does not.
-- `no-copied-helper` and `no-same-name-helper` report in each file of a pair. The validator prints one line for each pair.
-- `require-assertion` counts a call only when a callee name starts with `expect` or `assert`, or ends with `Assert`. The validator also counts a property read such as `expected.total`.
+The `writing-tests` config started as a port of `validate-tests.mjs`. The plugin kept parity with it until the validator was deprecated.
+`tests/e2e/` holds the validator's end-to-end cases, which this repository now owns. Each case lints a folder and compares the exit status and the kind, file and line of each finding.
+`require-assertion` counts a call only when a callee name starts with `expect` or `assert`, or ends with `Assert`.
 
 ## Test
 

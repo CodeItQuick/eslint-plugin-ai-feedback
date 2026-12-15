@@ -63,7 +63,7 @@ const plugin = {
     },
 };
 
-/** Ported from the writing-tests skill's validate-tests.mjs: its failures are errors, its warnings are warnings. */
+/** The severities keep the split of the deprecated validate-tests.mjs: its failures are errors, its warnings are warnings. */
 const writingTestsRules = {
     // Failures.
     'ai-feedback/writing-tests/no-ambient-input': 'error',
@@ -98,7 +98,7 @@ const files = ['**/*.{test,spec}.{js,jsx,ts,tsx,mjs,cjs,mts,cts}'];
 
 plugin.configs = {
     'writing-tests': { name: 'ai-feedback/writing-tests', files, plugins: { 'ai-feedback': plugin }, rules: writingTestsRules },
-    /** The validator's `--info` lines too: context for the file being edited. */
+    /** The info rules too: context for the file being edited. */
     'writing-tests-info': {
         name: 'ai-feedback/writing-tests-info',
         files,
