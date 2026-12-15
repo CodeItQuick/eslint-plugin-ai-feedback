@@ -17,9 +17,13 @@ export default {
     },
     create(context) {
         const report = (node, kind) => {
-            if (!enclosingTest(context, node)) return;
+            if (!enclosingTest(context, node)) {
+                return;
+            }
             const ancestors = context.sourceCode.getAncestors(node);
-            if (!ancestors.some(isStubBody)) context.report({ node, messageId: 'controlFlow', data: { kind } });
+            if (!ancestors.some(isStubBody)) {
+                context.report({ node, messageId: 'controlFlow', data: { kind } });
+            }
         };
         const visitor = controlFlowVisitor(report);
         return visitor;

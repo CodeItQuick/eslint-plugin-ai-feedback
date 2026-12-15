@@ -23,17 +23,25 @@ function ambientRule(place) {
             const random = hasFakeRandom(code);
             const report = (node, messageId, what) => {
                 const where = placeOf(context, node);
-                if (where === place) context.report({ node, messageId, data: { what } });
+                if (where === place) {
+                    context.report({ node, messageId, data: { what } });
+                }
             };
             return {
                 'CallExpression[callee.object.name="Date"][callee.property.name="now"]'(node) {
-                    if (!clock) report(node, 'clock', 'Date.now()');
+                    if (!clock) {
+                        report(node, 'clock', 'Date.now()');
+                    }
                 },
                 'NewExpression[callee.name="Date"][arguments.length=0]'(node) {
-                    if (!clock) report(node, 'clock', 'new Date()');
+                    if (!clock) {
+                        report(node, 'clock', 'new Date()');
+                    }
                 },
                 'CallExpression[callee.object.name="Math"][callee.property.name="random"]'(node) {
-                    if (!random) report(node, 'random');
+                    if (!random) {
+                        report(node, 'random');
+                    }
                 },
             };
         },

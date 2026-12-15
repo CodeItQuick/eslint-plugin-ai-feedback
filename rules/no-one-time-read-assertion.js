@@ -12,15 +12,21 @@ export default {
         schema: [],
     },
     create(context) {
-        if (!isPlaywright(context)) return {};
+        if (!isPlaywright(context)) {
+            return {};
+        }
         return {
             CallExpression(node) {
                 const method = isExpectCall(node) && oneTimeRead(node.arguments[0]);
                 const isReported = method && enclosingTest(context, node);
-                if (!isReported) return;
+                if (!isReported) {
+                    return;
+                }
                 // A read inside `expect(async () => …).toPass()` is retried.
                 const ancestors = context.sourceCode.getAncestors(node);
-                if (!ancestors.some(isRetryBlock)) context.report({ node, messageId: 'unretried', data: { method } });
+                if (!ancestors.some(isRetryBlock)) {
+                    context.report({ node, messageId: 'unretried', data: { method } });
+                }
             },
         };
     },

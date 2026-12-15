@@ -32,14 +32,18 @@ export default {
             '*:exit'(node) {
                 const below = deepestChild.get(node) ?? 0;
                 if (isBoundary(node)) {
-                    if (below > max) context.report({ node, messageId: 'deep', data: { depth: below, max } });
+                    if (below > max) {
+                        context.report({ node, messageId: 'deep', data: { depth: below, max } });
+                    }
                     return;
                 }
                 const isCounted = COUNTED.has(node.type) || (LITERALS.has(node.type) && below > 0);
                 // The callee counts too, so each link of a chain `a().b().c()` adds a level.
                 const depth = below + (isCounted ? 1 : 0);
                 const parentDepth = deepestChild.get(node.parent) ?? 0;
-                if (depth > parentDepth) deepestChild.set(node.parent, depth);
+                if (depth > parentDepth) {
+                    deepestChild.set(node.parent, depth);
+                }
             },
         };
     },

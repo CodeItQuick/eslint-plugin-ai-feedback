@@ -9,7 +9,11 @@ const NETWORK_CONTROLS = [
     /\bmsw\b|\bnock\b|axios-mock-adapter/,
 ];
 function hasNetworkStub(text) {
-    for (const control of NETWORK_CONTROLS) if (control.test(text)) return true;
+    for (const control of NETWORK_CONTROLS) {
+        if (control.test(text)) {
+            return true;
+        }
+    }
     return false;
 }
 const GLOBAL_CLIENTS = new Set(['fetch', 'axios']);
@@ -23,8 +27,12 @@ const SERVER_START = /\.listen\s*\(|\bcreateServer\s*\(|\bspawn\s*\(/;
 /** `fetch(`, `axios(`, `axios.get(`, `http.get(`, `https.request(`. */
 function isNetworkCallee(callee) {
     const isGlobalClient = GLOBAL_CLIENTS.has(callee.name);
-    if (callee.type === 'Identifier') return isGlobalClient;
-    if (callee.type !== 'MemberExpression') return false;
+    if (callee.type === 'Identifier') {
+        return isGlobalClient;
+    }
+    if (callee.type !== 'MemberExpression') {
+        return false;
+    }
     const object = callee.object.name;
     const isNodeClient = NODE_CLIENTS.has(object);
     const isNodeMethod = NODE_METHODS.has(callee.property.name);
@@ -49,7 +57,9 @@ function isLocalName(context, callee) {
 const leftmostClient = callee => (callee.type === 'Identifier' ? callee.name : callee.object.name);
 
 function urlText(node) {
-    if (node?.type === 'TemplateLiteral') return node.quasis[0].value.cooked;
+    if (node?.type === 'TemplateLiteral') {
+        return node.quasis[0].value.cooked;
+    }
     const value = node?.type === 'Literal' ? node.value : '';
     const text = String(value);
     return text;
@@ -65,14 +75,20 @@ export default {
         schema: [],
     },
     create(context) {
-        if (isPlaywright(context)) return {};
+        if (isPlaywright(context)) {
+            return {};
+        }
         const code = codeText(context.sourceCode);
-        if (hasNetworkStub(code)) return {};
+        if (hasNetworkStub(code)) {
+            return {};
+        }
         const isServerStarted = SERVER_START.test(code);
         const isUncontrolled = url => ABSOLUTE_URL.test(url) && !(isServerStarted && LOCAL_URL.test(url));
         return {
             CallExpression(node) {
-                if (!isNetworkCallee(node.callee)) return;
+                if (!isNetworkCallee(node.callee)) {
+                    return;
+                }
                 const url = urlText(node.arguments[0]);
                 const isReported = isUncontrolled(url) && !isLocalName(context, node.callee) && enclosingTest(context, node);
                 if (isReported) {

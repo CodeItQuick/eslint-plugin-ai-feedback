@@ -14,24 +14,36 @@ const isZero = node => node?.type === 'Literal' && node.value === 0;
 
 /** `items.every(…)`, `!list.includes(x)` or `Array.isArray(x)`: a call that reduces a value to a boolean. */
 function collapsingCall(node) {
-    if (isNot(node)) node = node.argument;
-    if (!isMethodCall(node)) return null;
+    if (isNot(node)) {
+        node = node.argument;
+    }
+    if (!isMethodCall(node)) {
+        return null;
+    }
     const { object, property } = node.callee;
     const method = `${object.name}.${property.name}`;
-    if (method === 'Array.isArray') return 'Array.isArray(…)';
+    if (method === 'Array.isArray') {
+        return 'Array.isArray(…)';
+    }
     const isCollapsing = COLLAPSING.has(property.name);
     return isCollapsing ? `x.${property.name}(…)` : null;
 }
 
 /** The name of the weak check in an expect chain, or null. */
 function weakExpect(node) {
-    if (isTypeof(node.arguments[0])) return 'expect(typeof …)';
+    if (isTypeof(node.arguments[0])) {
+        return 'expect(typeof …)';
+    }
     const { names, args } = chainAfter(node);
     const last = names.at(-1);
     const isNotNullish = names.includes('not') && NULLISH_MATCHERS.has(last);
-    if (isNotNullish) return `not.${last}()`;
+    if (isNotNullish) {
+        return `not.${last}()`;
+    }
     const isSignOnly = SIGN_ONLY.has(last) && isZero(args[0]);
-    if (isSignOnly) return `${last}(0)`;
+    if (isSignOnly) {
+        return `${last}(0)`;
+    }
     const isWeak = ALWAYS_WEAK.has(last);
     return isWeak ? last : null;
 }
@@ -57,7 +69,9 @@ export default {
     create(context) {
         return {
             CallExpression(node) {
-                if (!enclosingTest(context, node)) return;
+                if (!enclosingTest(context, node)) {
+                    return;
+                }
                 const subject = booleanSubject(node);
                 const collapsed = collapsingCall(subject);
                 if (collapsed) {
@@ -65,7 +79,9 @@ export default {
                     return;
                 }
                 const what = isExpectCall(node) ? weakExpect(node) : weakAssert(node);
-                if (what) context.report({ node, messageId: 'weak', data: { what } });
+                if (what) {
+                    context.report({ node, messageId: 'weak', data: { what } });
+                }
             },
         };
     },

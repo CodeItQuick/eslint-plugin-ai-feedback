@@ -52,9 +52,13 @@ function exportedHelpers({ text, ast }) {
     const add = (name, node) => {
         const hooks = [];
         walk(node, inner => {
-            if (!isHookCall(inner, AFTER_HOOKS)) return;
+            if (!isHookCall(inner, AFTER_HOOKS)) {
+                return;
+            }
             const callback = callbackOf(inner);
-            if (!callback) return;
+            if (!callback) {
+                return;
+            }
             const hook = text.slice(...callback.range);
             hooks.push(hook);
         });
@@ -63,10 +67,14 @@ function exportedHelpers({ text, ast }) {
     };
     for (const statement of ast.body) {
         const declaration = statement.type === 'ExportNamedDeclaration' ? statement.declaration : null;
-        if (declaration?.type === 'FunctionDeclaration') add(declaration.id.name, declaration);
+        if (declaration?.type === 'FunctionDeclaration') {
+            add(declaration.id.name, declaration);
+        }
         const declarators = declaration?.type === 'VariableDeclaration' ? declaration.declarations : [];
         for (const declarator of declarators) {
-            if (isFunctionDeclarator(declarator)) add(declarator.id.name, declarator.init);
+            if (isFunctionDeclarator(declarator)) {
+                add(declarator.id.name, declarator.init);
+            }
         }
     }
     return helpers;
@@ -92,11 +100,15 @@ export default {
         const calls = [];
         /** Reports each call of `helper` when the helper sets up `leak`. */
         const reportHelperLeak = (leak, helper) => {
-            if (!leak.setup.test(helper.body)) return;
+            if (!leak.setup.test(helper.body)) {
+                return;
+            }
             const setup = helper.body.match(leak.setup)[0];
             const what = setup.endsWith('(') ? callText(setup) : setup;
             for (const call of calls) {
-                if (call.callee.name === helper.local) context.report({ node: call, messageId: 'helperLeak', data: { helper: helper.local, from: helper.from, what, needs: leak.needs } });
+                if (call.callee.name === helper.local) {
+                    context.report({ node: call, messageId: 'helperLeak', data: { helper: helper.local, from: helper.from, what, needs: leak.needs } });
+                }
             }
         };
         /** Helpers imported by name from a relative path: `import { x } from './support/x'` or `const { x } = await import(…)`. */
@@ -104,10 +116,14 @@ export default {
         const importHelpers = (specifier, bindings) => {
             const path = resolveImport(context.filename, specifier);
             const module = path && parseFile(context, path);
-            if (!module) return;
+            if (!module) {
+                return;
+            }
             const exported = exportedHelpers(module);
             for (const [name, local] of bindings) {
-                if (!exported.has(name)) continue;
+                if (!exported.has(name)) {
+                    continue;
+                }
                 const helper = exported.get(name);
                 imported.push({ local, from: specifier, ...helper });
             }
@@ -121,7 +137,9 @@ export default {
             },
             'VariableDeclarator[id.type="ObjectPattern"][init.type="AwaitExpression"][init.argument.type="ImportExpression"]'(node) {
                 const source = node.init.argument.source;
-                if (source.type !== 'Literal') return;
+                if (source.type !== 'Literal') {
+                    return;
+                }
                 const properties = node.id.properties.filter(isNamedProperty);
                 const bindings = properties.map(property => [property.key.name, property.value.name]);
                 importHelpers(source.value, bindings);
@@ -138,11 +156,17 @@ export default {
                     hookArguments.push(...names);
                 }
                 const { callee } = node;
-                if (callee.type === 'Identifier') calls.push(node);
-                if (!isMethodOfName(callee)) return;
+                if (callee.type === 'Identifier') {
+                    calls.push(node);
+                }
+                if (!isMethodOfName(callee)) {
+                    return;
+                }
                 const isLeakOf = leak => leak.objects.includes(callee.object.name) && leak.methods.includes(callee.property.name);
                 const leak = LEAKS.find(isLeakOf);
-                if (!leak) return;
+                if (!leak) {
+                    return;
+                }
                 const what = `${callee.object.name}.${callee.property.name}()`;
                 setups.push({ node, leak, what });
             },
@@ -163,7 +187,11 @@ export default {
                 const calledHelpers = imported.filter(isCalled);
                 const isCalledInHook = helper => {
                     const call = callOf(helper.local);
-                    for (const hook of hooks) if (call.test(hook)) return true;
+                    for (const hook of hooks) {
+                        if (call.test(hook)) {
+                            return true;
+                        }
+                    }
                     return false;
                 };
                 const isHookHelper = helper => hookArguments.includes(helper.local) || isCalledInHook(helper);
@@ -175,16 +203,26 @@ export default {
                     ...calledHelpers.flatMap(helper => helper.hooks),
                 ];
                 const isRestored = leak => {
-                    for (const text of restorers) if (leak.restore.test(text)) return true;
+                    for (const text of restorers) {
+                        if (leak.restore.test(text)) {
+                            return true;
+                        }
+                    }
                     return false;
                 };
 
                 for (const { node, leak, what } of setups) {
-                    if (!isRestored(leak)) context.report({ node, messageId: 'leak', data: { what, needs: leak.needs } });
+                    if (!isRestored(leak)) {
+                        context.report({ node, messageId: 'leak', data: { what, needs: leak.needs } });
+                    }
                 }
                 const leaks = [...LEAKS, MATH_RANDOM];
                 for (const leak of leaks) {
-                    if (!isRestored(leak)) for (const helper of calledHelpers) reportHelperLeak(leak, helper);
+                    if (!isRestored(leak)) {
+                        for (const helper of calledHelpers) {
+                            reportHelperLeak(leak, helper);
+                        }
+                    }
                 }
             },
         };

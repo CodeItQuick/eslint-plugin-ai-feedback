@@ -45,7 +45,9 @@ export default {
             const byTest = new Map();
             for (const reference of references) {
                 const test = enclosingTest(context, reference.identifier);
-                if (!test) continue;
+                if (!test) {
+                    continue;
+                }
                 const uses = byTest.get(test) ?? [];
                 uses.push(reference);
                 byTest.set(test, uses);
@@ -61,12 +63,16 @@ export default {
                     for (const variable of scope.variables) {
                         const definition = variable.defs[0];
                         const isSharedLet = isLetDefinition(definition) && !enclosingTest(context, definition.name);
-                        if (!isSharedLet) continue;
+                        if (!isSharedLet) {
+                            continue;
+                        }
                         const writes = variable.references.filter(isReassignment);
                         const assignedInTest = writes.some(isInTest);
                         const reset = writes.some(isInBeforeEach);
                         const isShared = assignedInTest && !reset && !isAssignedFirstInEachTest(variable.references);
-                        if (isShared) context.report({ node: definition.name, messageId: 'shared', data: { name: variable.name } });
+                        if (isShared) {
+                            context.report({ node: definition.name, messageId: 'shared', data: { name: variable.name } });
+                        }
                     }
                 }
             },

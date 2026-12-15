@@ -15,12 +15,20 @@ const isCodeUnderTest = from => from?.startsWith('.') && !SUPPORT_FOLDER.test(fr
  * `const { X } = require('…')` or `const { X } = await import('…')`. Otherwise null.
  */
 function importedFrom(definition) {
-    if (definition?.type === 'ImportBinding') return definition.parent.source.value;
-    if (!isDestructured(definition)) return null;
+    if (definition?.type === 'ImportBinding') {
+        return definition.parent.source.value;
+    }
+    if (!isDestructured(definition)) {
+        return null;
+    }
     let init = definition.node.init;
-    if (isDynamicImport(init)) init = init.argument.source;
-    else if (isRequire(init)) init = init.arguments[0];
-    else return null;
+    if (isDynamicImport(init)) {
+        init = init.argument.source;
+    } else if (isRequire(init)) {
+        init = init.arguments[0];
+    } else {
+        return null;
+    }
     const isPath = isStringLiteral(init);
     return isPath ? init.value : null;
 }
@@ -42,7 +50,9 @@ export default {
                 const root = nameRead(expected);
                 const isConstantName = root && SCREAMING.test(root.name);
                 const isReported = isConstantName && enclosingTest(context, node);
-                if (!isReported) return;
+                if (!isReported) {
+                    return;
+                }
 
                 const scope = context.sourceCode.getScope(node);
                 const variable = findVariable(scope, root.name);

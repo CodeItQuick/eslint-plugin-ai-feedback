@@ -24,10 +24,16 @@ const unwrap = node => (WRAPPERS.has(node.type) ? unwrap(node.expression) : node
 /** An identifier, `this`, or a member chain on one of them: a value that already has a name. */
 function isName(node) {
     const value = unwrap(node);
-    if (NAMES.has(value.type)) return true;
+    if (NAMES.has(value.type)) {
+        return true;
+    }
     const isNamedMember = value.type === 'MemberExpression' && isName(value.object);
-    if (!isNamedMember) return false;
-    if (!value.computed) return true;
+    if (!isNamedMember) {
+        return false;
+    }
+    if (!value.computed) {
+        return true;
+    }
     const isPlainKey = isValue(value.property);
     return isPlainKey;
 }
@@ -36,7 +42,9 @@ function isName(node) {
 function makesCall(node) {
     let isFound = false;
     walk(node, inner => {
-        if (CALLS.has(inner.type)) isFound = true;
+        if (CALLS.has(inner.type)) {
+            isFound = true;
+        }
     });
     return isFound;
 }
@@ -56,8 +64,12 @@ const isCallingArrow = node => node.type === 'ArrowFunctionExpression' && !isPla
  */
 function isValue(node) {
     let value = unwrap(node);
-    while (VALUE_WRAPPERS.has(value.type)) value = unwrap(value.argument);
-    if (isName(value)) return true;
+    while (VALUE_WRAPPERS.has(value.type)) {
+        value = unwrap(value.argument);
+    }
+    if (isName(value)) {
+        return true;
+    }
     switch (value.type) {
         case 'ArrowFunctionExpression':
         case 'FunctionExpression': {
@@ -83,7 +95,9 @@ const isPlainElement = element => element === null || isValue(element);
 
 function isPlainProperty(property) {
     const parts = [property.type === 'SpreadElement' ? property.argument : property.value];
-    if (property.computed) parts.push(property.key);
+    if (property.computed) {
+        parts.push(property.key);
+    }
     const isPlain = parts.every(isValue);
     return isPlain;
 }
@@ -95,7 +109,9 @@ const isComputedReceiver = callee => callee.type === 'MemberExpression' && !isNa
 function startsAtExpect(node) {
     let link = unwrap(node);
     while (isChainLink(link)) {
-        if (isExpectCall(link)) return true;
+        if (isExpectCall(link)) {
+            return true;
+        }
         const next = link.type === 'MemberExpression' ? link.object : link.callee;
         link = unwrap(next);
     }
@@ -129,14 +145,18 @@ export default {
         function textOf(node) {
             const source = sourceCode.getText(node);
             const text = source.replaceAll(/\s+/g, ' ');
-            if (text.length <= 60) return text;
+            if (text.length <= 60) {
+                return text;
+            }
             const start = text.slice(0, 59);
             return `${start}…`;
         }
 
         /** The operations in an expression. A callback counts as one, and its body is not read. */
         function operationsIn(node) {
-            if (FUNCTIONS.has(node.type)) return 1;
+            if (FUNCTIONS.has(node.type)) {
+                return 1;
+            }
             const isTemplate = node.type === 'TemplateLiteral' && node.expressions.length > 0;
             const isOperation = isTemplate || OPERATIONS.has(node.type);
             let count = isOperation ? 1 : 0;
@@ -144,14 +164,20 @@ export default {
             for (const key of keys) {
                 const value = node[key];
                 const children = Array.isArray(value) ? value : [value];
-                for (const child of children) if (child?.type) count += operationsIn(child);
+                for (const child of children) {
+                    if (child?.type) {
+                        count += operationsIn(child);
+                    }
+                }
             }
             return count;
         }
 
         function checkArguments(node) {
             for (const argument of node.arguments) {
-                if (isValue(argument)) continue;
+                if (isValue(argument)) {
+                    continue;
+                }
                 const text = textOf(argument);
                 const unwrapped = unwrap(argument);
                 const messageId = isCallingArrow(unwrapped) ? 'callback' : 'argument';
@@ -160,7 +186,9 @@ export default {
         }
 
         function checkCondition(test) {
-            if (!test) return;
+            if (!test) {
+                return;
+            }
             const count = operationsIn(test);
             if (count > MAX_CONDITION_OPERATIONS) {
                 context.report({ node: test, messageId: 'condition', data: { count, max: MAX_CONDITION_OPERATIONS } });
@@ -174,14 +202,18 @@ export default {
 
         return {
             ForOfStatement(node) {
-                if (isName(node.right)) return;
+                if (isName(node.right)) {
+                    return;
+                }
                 const text = textOf(node.right);
                 context.report({ node: node.right, messageId: 'iterable', data: { text } });
             },
             CallExpression(node) {
                 checkArguments(node);
                 const callee = unwrap(node.callee);
-                if (!isComputedReceiver(callee)) return;
+                if (!isComputedReceiver(callee)) {
+                    return;
+                }
                 const method = callee.computed ? textOf(callee.property) : callee.property.name;
                 const text = textOf(callee.object);
                 context.report({ node: callee.object, messageId: 'receiver', data: { method, text } });
@@ -190,7 +222,9 @@ export default {
             ReturnStatement(node) {
                 // `return a === b || isNodeCall` passes: it combines names and makes no call.
                 const isPlain = !node.argument || isValue(node.argument) || !makesCall(node.argument);
-                if (isPlain) return;
+                if (isPlain) {
+                    return;
+                }
                 const text = textOf(node.argument);
                 context.report({ node: node.argument, messageId: 'returned', data: { text } });
             },

@@ -13,8 +13,12 @@ export default {
         return {
             'CallExpression > MemberExpression.callee[property.name="only"]'(node) {
                 let object = node.object;
-                if (isDescribe(object)) object = object.object;
-                if (isContainer(object)) context.report({ node, messageId: 'focused' });
+                if (isDescribe(object)) {
+                    object = object.object;
+                }
+                if (isContainer(object)) {
+                    context.report({ node, messageId: 'focused' });
+                }
             },
         };
     },

@@ -19,7 +19,9 @@ const CASES_FOLDER = new URL('../cases/', here);
 const DEFAULT_CWD = fileURLToPath(CASES_FOLDER);
 
 function cwdOf(example) {
-    if (example.cwd) return example.cwd;
+    if (example.cwd) {
+        return example.cwd;
+    }
     const folder = example.filename ? nodePath.dirname(example.filename) : DEFAULT_CWD;
     return folder;
 }
@@ -54,8 +56,11 @@ export function unaccounted(findings, keeps) {
     const stale = [];
     for (const { rule } of keeps) {
         const index = unlisted.findIndex(finding => finding.rule === rule);
-        if (index === -1) stale.push(rule);
-        else unlisted.splice(index, 1);
+        if (index === -1) {
+            stale.push(rule);
+        } else {
+            unlisted.splice(index, 1);
+        }
     }
     return { unlisted, stale };
 }

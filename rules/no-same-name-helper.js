@@ -15,12 +15,16 @@ export default {
             'Program:exit'() {
                 const definitions = definitionsOf(context.sourceCode.ast);
                 const mine = definitions.filter(definition => definition.kind === 'function');
-                if (mine.length === 0) return;
+                if (mine.length === 0) {
+                    return;
+                }
                 const otherFiles = otherDefinitions(context);
                 const others = otherFiles.filter(definition => definition.kind === 'function');
                 for (const { name, key, id } of mine) {
                     const drifted = others.filter(other => other.name === name && other.key !== key);
-                    if (drifted.length === 0) continue;
+                    if (drifted.length === 0) {
+                        continue;
+                    }
                     const pathOf = other => projectPath(context.cwd, other.path);
                     const paths = drifted.map(pathOf);
                     const unique = [...new Set(paths)];

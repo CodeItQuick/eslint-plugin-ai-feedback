@@ -15,9 +15,13 @@ const isNamedMethod = callee => callee.type === 'MemberExpression' && !callee.co
 /** The array method that a call makes, or undefined. */
 function arrayMethodOf(node) {
     const call = node?.type === 'ChainExpression' ? node.expression : node;
-    if (call?.type !== 'CallExpression') return;
+    if (call?.type !== 'CallExpression') {
+        return;
+    }
     const { callee } = call;
-    if (!isNamedMethod(callee)) return;
+    if (!isNamedMethod(callee)) {
+        return;
+    }
     const isArrayMethod = ARRAY_METHODS.has(callee.property.name);
     return isArrayMethod ? callee : undefined;
 }
@@ -37,7 +41,9 @@ export default {
             CallExpression(node) {
                 const outer = arrayMethodOf(node);
                 const inner = outer && arrayMethodOf(outer.object);
-                if (!inner) return;
+                if (!inner) {
+                    return;
+                }
                 context.report({ node: outer.property, messageId: 'chained', data: { outer: outer.property.name, inner: inner.property.name } });
             },
         };

@@ -19,7 +19,9 @@ export default {
     },
     create(context) {
         const report = (node, kind) => {
-            if (enclosingTest(context, node)) return;
+            if (enclosingTest(context, node)) {
+                return;
+            }
             const ancestors = context.sourceCode.getAncestors(node);
             const inHelper = ancestors.some(isHelper);
             if (inHelper) {
@@ -28,7 +30,9 @@ export default {
             }
             const inHook = ancestors.some(isHookCallback);
             const isBranchingHook = inHook && !isRestoringDelete(node);
-            if (isBranchingHook) context.report({ node, messageId: 'hook', data: { kind } });
+            if (isBranchingHook) {
+                context.report({ node, messageId: 'hook', data: { kind } });
+            }
         };
         const visitor = controlFlowVisitor(report);
         return visitor;

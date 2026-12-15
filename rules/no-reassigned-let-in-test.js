@@ -20,7 +20,9 @@ export default {
                     for (const variable of scope.variables) {
                         const definition = variable.defs[0];
                         const isTestLet = isPlainLet(definition) && enclosingTest(context, definition.name);
-                        if (!isTestLet) continue;
+                        if (!isTestLet) {
+                            continue;
+                        }
                         const isReassigned = variable.references.some(isReassignment);
                         if (isReassigned) {
                             context.report({ node: definition.name, messageId: 'reassigned', data: { name: variable.name } });

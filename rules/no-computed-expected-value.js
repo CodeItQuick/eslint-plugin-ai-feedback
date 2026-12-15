@@ -9,8 +9,14 @@ const isNumberArithmetic = node => node.type === 'BinaryExpression' && ARITHMETI
 function arithmeticNames(expected) {
     const names = [];
     walk(expected, node => {
-        if (!isNumberArithmetic(node)) return;
-        walk(node, inner => { if (inner.type === 'Identifier') names.push(inner); });
+        if (!isNumberArithmetic(node)) {
+            return;
+        }
+        walk(node, inner => {
+            if (inner.type === 'Identifier') {
+                names.push(inner);
+            }
+        });
     });
     return names;
 }
@@ -43,7 +49,9 @@ export default {
                 // A formula over a value that the test read relates two reads, as the message allows.
                 const isComputed = names.length > 0 && !names.some(isReadName);
                 const isReported = isComputed && enclosingTest(context, node);
-                if (!isReported) return;
+                if (!isReported) {
+                    return;
+                }
                 const text = context.sourceCode.getText(expected);
                 const expression = text.replaceAll(/\s+/g, ' ');
                 context.report({ node: expected, messageId: 'computed', data: { expression } });

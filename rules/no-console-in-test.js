@@ -10,7 +10,9 @@ export default {
     create(context) {
         return {
             'CallExpression[callee.object.name="console"][callee.property.name=/^(?:log|debug|info)$/]'(node) {
-                if (enclosingTest(context, node)) context.report({ node, messageId: 'logged' });
+                if (enclosingTest(context, node)) {
+                    context.report({ node, messageId: 'logged' });
+                }
             },
         };
     },

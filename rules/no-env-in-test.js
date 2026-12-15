@@ -14,10 +14,14 @@ export default {
     },
     create(context) {
         const code = codeText(context.sourceCode);
-        if (CONTROLS_ENV.test(code)) return {};
+        if (CONTROLS_ENV.test(code)) {
+            return {};
+        }
         return {
             'MemberExpression[object.name="process"][property.name="env"]'(node) {
-                if (enclosingTest(context, node)) context.report({ node, messageId: 'environment' });
+                if (enclosingTest(context, node)) {
+                    context.report({ node, messageId: 'environment' });
+                }
             },
         };
     },

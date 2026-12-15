@@ -5,7 +5,9 @@ import { enclosingTest, isChainLink, isExpectCall, isPlaywright, leftmostName } 
 function awaitedExpect(node) {
     let inner = node.argument;
     while (isChainLink(inner)) {
-        if (isExpectCall(inner)) return inner;
+        if (isExpectCall(inner)) {
+            return inner;
+        }
         inner = inner.type === 'CallExpression' ? inner.callee : inner.object;
     }
     return null;
@@ -21,7 +23,9 @@ export default {
         schema: [],
     },
     create(context) {
-        if (!isPlaywright(context)) return {};
+        if (!isPlaywright(context)) {
+            return {};
+        }
         const held = [];
         const checks = [];
         const firstAwaitedExpect = new Map();
@@ -29,22 +33,30 @@ export default {
             AwaitExpression(node) {
                 const test = awaitedExpect(node) && enclosingTest(context, node);
                 const isFirst = test && !firstAwaitedExpect.has(test);
-                if (isFirst) firstAwaitedExpect.set(test, node.range[0]);
+                if (isFirst) {
+                    firstAwaitedExpect.set(test, node.range[0]);
+                }
             },
             VariableDeclarator(node) {
                 const method = node.id.type === 'Identifier' && oneTimeRead(node.init);
                 const test = method && enclosingTest(context, node);
-                if (!test) return;
+                if (!test) {
+                    return;
+                }
                 // A read inside `expect(async () => …).toPass()` is retried.
                 const ancestors = context.sourceCode.getAncestors(node);
                 const retried = ancestors.some(isRetryBlock);
                 // A read after an awaited expect runs on a page that the expect already waited for.
                 const isWaited = firstAwaitedExpect.get(test) < node.range[0];
-                if (!retried && !isWaited) held.push({ node, test, method, name: node.id.name });
+                if (!retried && !isWaited) {
+                    held.push({ node, test, method, name: node.id.name });
+                }
             },
             CallExpression(node) {
                 const subject = isExpectCall(node) && leftmostName(node.arguments[0]);
-                if (!subject) return;
+                if (!subject) {
+                    return;
+                }
                 const test = enclosingTest(context, node);
                 checks.push({ name: subject.name, at: node.range[0], test });
             },

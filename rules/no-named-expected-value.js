@@ -8,7 +8,9 @@ const isLiteralConst = definition => definition?.type === 'Variable' && definiti
 /** A `const` at the top of the module whose value is a number, string, boolean or null literal. */
 function isModuleLiteral(variable) {
     const definition = variable?.defs[0];
-    if (!isLiteralConst(definition)) return false;
+    if (!isLiteralConst(definition)) {
+        return false;
+    }
     const statement = definition.parent.parent.type === 'ExportNamedDeclaration' ? definition.parent.parent : definition.parent;
     return statement.parent.type === 'Program';
 }
@@ -26,7 +28,9 @@ export default {
                 const expected = expectedOf(node);
                 const root = nameRead(expected);
                 const isReported = root && enclosingTest(context, node);
-                if (!isReported) return;
+                if (!isReported) {
+                    return;
+                }
                 const scope = context.sourceCode.getScope(node);
                 const variable = findVariable(scope, root.name);
                 if (isModuleLiteral(variable)) {

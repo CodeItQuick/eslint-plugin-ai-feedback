@@ -18,10 +18,14 @@ export default {
         return {
             CallExpression(node) {
                 const body = isTestCall(node) && callbackOf(node)?.body;
-                if (!body) return;
+                if (!body) {
+                    return;
+                }
                 // Count the lines between the braces of a block body.
                 const lines = body.loc.end.line - body.loc.start.line + (body.type === 'BlockStatement' ? -1 : 1);
-                if (lines > max) context.report({ node, messageId: 'long', data: { lines, max } });
+                if (lines > max) {
+                    context.report({ node, messageId: 'long', data: { lines, max } });
+                }
             },
         };
     },

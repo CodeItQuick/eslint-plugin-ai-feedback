@@ -16,7 +16,9 @@ export default {
         return {
             'CallExpression[callee.object.name=/^(?:vi|jest)$/][callee.property.name="mock"]'(node) {
                 const path = node.arguments[0]?.value;
-                if (isProjectModule(path)) context.report({ node, messageId: 'mocked', data: { path } });
+                if (isProjectModule(path)) {
+                    context.report({ node, messageId: 'mocked', data: { path } });
+                }
             },
         };
     },

@@ -128,7 +128,9 @@ const configFor = info => [
 function defaultRoots(folder) {
     const config = nodePath.join(folder, '.claude', 'writing-tests', 'config.json');
     const stat = statSync(config, { throwIfNoEntry: false });
-    if (!stat) return ['.'];
+    if (!stat) {
+        return ['.'];
+    }
     const text = readFileSync(config, 'utf8');
     const { roots } = JSON.parse(text);
     return roots;

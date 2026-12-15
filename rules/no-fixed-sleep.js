@@ -20,14 +20,18 @@ function sleepRule(place) {
             const clock = hasFakeClock(code);
             const report = (node, what) => {
                 const where = placeOf(context, node);
-                if (where === place) context.report({ node, messageId: 'sleep', data: { what } });
+                if (where === place) {
+                    context.report({ node, messageId: 'sleep', data: { what } });
+                }
             };
             return {
                 'CallExpression[callee.property.name="waitForTimeout"]'(node) {
                     report(node, 'waitForTimeout()');
                 },
                 'CallExpression[callee.name="setTimeout"]'(node) {
-                    if (!clock) report(node, 'setTimeout()');
+                    if (!clock) {
+                        report(node, 'setTimeout()');
+                    }
                 },
             };
         },
