@@ -13,7 +13,9 @@ const DEFAULT_FILENAME = 'spec.test.js';
 function findingsIn(code, rules, example) {
     const { filename = DEFAULT_FILENAME, languageOptions, cwd } = example;
     const language = { ...DEFAULT_LANGUAGE, ...languageOptions };
-    const config = { files: ['**'], plugins: { 'ai-feedback': plugin }, rules, languageOptions: language };
+    // An unused disable comment is the linter's report, not a rule's. A real example can carry one.
+    const linterOptions = { reportUnusedDisableDirectives: 'off' };
+    const config = { files: ['**'], plugins: { 'ai-feedback': plugin }, rules, languageOptions: language, linterOptions };
     const linter = new Linter({ cwd });
     const messages = linter.verify(code, config, filename);
     const findings = messages.map(message => `${message.ruleId} ${message.line}:${message.column} ${message.message}`);
