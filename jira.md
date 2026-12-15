@@ -73,7 +73,7 @@ second rule as `inHelper`. Each rule ID gets its own case module.
 | writing-tests/require-assertion | require-assertion.js | tests/cases/require-assertion.js | AIF-4 |
 
 ### AIF-1 · Check the afters of the three clean rules against the whole config
-**Type:** Test | **Priority:** P1
+**Type:** Test | **Priority:** P1 | **Status:** ✅ Done
 **Discovered by:** the afters measurement of 2026-12-15 | **Depends on:** nothing
 
 `no-held-read`, `no-named-expected-value` and `no-own-module-mock` have 0 failing afters of 30. They give the new
@@ -88,8 +88,10 @@ check a first run with no fixes mixed in, so a failure in this ticket is a defec
 - A coverage test makes sure that each rule in `CASES_BY_RULE` is in the config.
 - The three rules meet the epic's done list.
 
+**Shipped:** 503a45e. `tests/support/afters.js` holds the check, used by `tests/readability-afters.test.js` and the new `tests/writing-tests-afters.test.js`. The 3 rules have case modules, and their 30 afters pass.
+
 ### AIF-2 · Fix the fixed-sleep afters that break other rules
-**Type:** Test | **Priority:** P2
+**Type:** Test | **Priority:** P2 | **Status:** ✅ Done
 **Discovered by:** the afters measurement of 2026-12-15 | **Depends on:** AIF-1
 
 `no-fixed-sleep` has 7 of 10 afters that fail `no-reassigned-let-in-test`. `no-fixed-sleep-in-helper` has 3 of 10 that
@@ -101,8 +103,10 @@ most failures, so the check pays off first here.
 - Both rules meet the epic's done list.
 - `no-fixed-sleep` and `no-fixed-sleep-in-helper` come from one factory. Each rule keeps its own case module.
 
+**Shipped:** 3c8c7f3. The cache afters move a clock object instead of a reassigned let. Three kata excerpts lost their assertions, and they now end as the real tests do.
+
 ### AIF-3 · Fix the test-state afters that break other rules
-**Type:** Test | **Priority:** P2
+**Type:** Test | **Priority:** P2 | **Status:** ✅ Done
 **Discovered by:** the afters measurement of 2026-12-15 | **Depends on:** AIF-1
 
 `no-unrestored-fake` has 6 of 10 failing afters (`no-control-flow-in-helper`, `no-weak-assertion`, and parse failures).
@@ -115,8 +119,10 @@ most failures, so the check pays off first here.
 - The `no-unrestored-fake` test file names its array `examples`. Its module exports it as `cases`.
 - Examples that read `tests/fixtures/support/stubs.js` keep their file name in the check.
 
+**Shipped:** 2bd1557. The 3 rules have case modules. The wolf example holds its real test body. The check ignores unused disable comments, which are the linter's report.
+
 ### AIF-4 · Fix the assertion afters that break other rules
-**Type:** Test | **Priority:** P2
+**Type:** Test | **Priority:** P2 | **Status:** ✅ Done
 **Discovered by:** the afters measurement of 2026-12-15 | **Depends on:** AIF-1
 
 `no-folded-comparison` has 5 of 10 failing afters, across 4 other rules. `require-assertion` has 3 of 10 (parse,
@@ -128,8 +134,10 @@ most failures, so the check pays off first here.
 - The `require-assertion` examples that parse JSX keep their `languageOptions`. Its `valid` list uses
   `cases.map(afterCase)`.
 
+**Shipped:** 3781d86. The 4 rules have case modules. The multi-gekko after asserted the result of `run()`, which returns nothing, and it now reads `package.json`.
+
 ### AIF-5 · Fix the async-assertion afters that break other rules
-**Type:** Test | **Priority:** P2
+**Type:** Test | **Priority:** P2 | **Status:** ✅ Done
 **Discovered by:** the afters measurement of 2026-12-15 | **Depends on:** AIF-1
 
 `no-unawaited-async-assertion` has 2 of 10 failing afters (`no-fixed-sleep`, `no-held-read`).
@@ -140,8 +148,10 @@ in a variable, swaps one timing problem for another.
 
 - Both rules meet the epic's done list.
 
+**Shipped:** f4a845e. Both rules have case modules. A fixed wait and a held `evaluate()` read are gone from the afters.
+
 ### AIF-6 · Fix the control-flow afters that break other rules
-**Type:** Test | **Priority:** P2
+**Type:** Test | **Priority:** P2 | **Status:** ✅ Done
 **Discovered by:** the afters measurement of 2026-12-15 | **Depends on:** AIF-1
 
 `no-control-flow-in-test` has 3 of 10 failing afters (`no-unrestored-fake`, `no-weak-assertion`).
@@ -152,8 +162,10 @@ branch that moves between a test and a helper breaks the other rule of the pair.
 
 - The three rules meet the epic's done list.
 
+**Shipped:** 8f2aefc. The 3 rules have case modules. The check runs an example from its own folder, or from `tests/cases/`, so the cross-file rules do not read this repository's tests.
+
 ### AIF-7 · Fix the uncontrolled-input afters that break other rules
-**Type:** Test | **Priority:** P2
+**Type:** Test | **Priority:** P2 | **Status:** ✅ Done
 **Discovered by:** the afters measurement of 2026-12-15 | **Depends on:** AIF-1
 
 `no-ambient-input` has 3 of 10 failing afters (`no-weak-assertion`, `no-control-flow-in-test`,
@@ -165,8 +177,10 @@ branch that moves between a test and a helper breaks the other rule of the pair.
 - The five rules meet the epic's done list, `no-console-in-test` included.
 - `no-ambient-input` and `no-ambient-input-in-helper` come from one factory. Each rule keeps its own case module.
 
+**Shipped:** a117ea5. The 5 rules have case modules. The session-store after uses the real fix from trivia-dota-2.
+
 ### AIF-8 · Fix the expected-value afters that break other rules
-**Type:** Test | **Priority:** P2
+**Type:** Test | **Priority:** P2 | **Status:** ✅ Done
 **Discovered by:** the afters measurement of 2026-12-15 | **Depends on:** AIF-1
 
 `no-imported-expected-value` has 3 of 10 failing afters (`no-unrestored-fake`, `no-control-flow-in-test`,
@@ -177,8 +191,10 @@ which AIF-1 already checks.
 
 - The rule meets the epic's done list.
 
+**Shipped:** 60856aa. The rule has a case module. A loop over factors became a case table, and a room fills through a reduce.
+
 ### AIF-9 · Check the test-shape afters against the whole config
-**Type:** Test | **Priority:** P2
+**Type:** Test | **Priority:** P2 | **Status:** ✅ Done
 **Discovered by:** the afters measurement of 2026-12-15 | **Depends on:** AIF-1
 
 `no-focused-test` has 4 of 9 failing afters (`require-assertion`). The counts for `max-test-lines` were not measured.
@@ -188,8 +204,10 @@ which AIF-1 already checks.
 - Both rules meet the epic's done list.
 - The `max-test-lines` afters stay inside the 20-line limit of the `writing-tests` config.
 
+**Shipped:** bfde19f. Both rules have case modules. Four focused-test excerpts lost their assertions, and they now hold the real test bodies.
+
 ### AIF-10 · Check the cross-file afters with their fixture neighbors
-**Type:** Test | **Priority:** P2
+**Type:** Test | **Priority:** P2 | **Status:** ✅ Done
 **Discovered by:** the afters measurement of 2026-12-15 | **Depends on:** AIF-1
 
 `no-copied-helper` and `no-same-name-helper` read other test files. Their afters were not measured. Linted from the
@@ -205,8 +223,10 @@ the check, so it comes after the simple cases.
   `no-control-flow-in-helper` are checked again. If they come from the repository's tests, the fix is in the check, not
   in the afters.
 
+**Shipped:** fd6adb8. Both rules have case modules, and each example runs from its fixture folder. The 2 `no-same-name-helper` failures of the measurement came from the repository's tests. The check fixed them in AIF-6.
+
 ### AIF-11 · Require a case module for every rule
-**Type:** Test | **Priority:** P2
+**Type:** Test | **Priority:** P2 | **Status:** ✅ Done
 **Discovered by:** the readability afters check, which already does this | **Depends on:** AIF-1, AIF-2, AIF-3, AIF-4, AIF-5, AIF-6, AIF-7, AIF-8, AIF-9, AIF-10
 
 When this ticket is done, a new rule with no case module fails `npm test`. The cases of a new rule cannot skip the
@@ -226,8 +246,10 @@ config.
 - `CLAUDE.md`, section Tests: each rule ID keeps its cases in `tests/cases/<rule>.js`, and its afters check registers
   the module.
 
+**Shipped:** 4930ea7. `tests/case-modules.test.js` fails when a rule of `plugin.rules` has no case module, or when no afters check covers it. Checked by moving `tests/cases/no-focused-test.js` away once. `CLAUDE.md` describes the rule.
+
 ### AIF-12 · Find a tenth real example for no-focused-test
-**Type:** Spike | **Priority:** P3
+**Type:** Spike | **Priority:** P3 | **Status:** ✅ Done
 **Discovered by:** rule-findings.md, example gaps | **Depends on:** nothing
 
 `no-focused-test` has 9 examples. The project rule is 10. The first search found no real `.only` in a repository with
@@ -238,8 +260,10 @@ an accepted license. The output is the answer: an example, or a record of where 
 - A tenth example from a repository with an MIT or Apache-2.0 license, with its `source`, `before` and `after`.
 - If no example exists, the module comment records the search, and this ticket is Skipped with a condition to reopen.
 
+**Shipped:** b083342. island.is (MIT) `propertyDetail.model.spec.ts`, found with GitHub code search. The rule has 10 examples.
+
 ### AIF-13 · Find a tenth real example for no-shared-state
-**Type:** Spike | **Priority:** P3
+**Type:** Spike | **Priority:** P3 | **Status:** ✅ Done
 **Discovered by:** the no-shared-state false-positive fix, commit c82ae40 | **Depends on:** nothing
 
 The SoftwareEngineeringDaily example became valid when the rule stopped reporting a `let` that each test assigns before
@@ -249,22 +273,24 @@ it reads it. It stays in the test file as `ASSIGNED_FIRST`. The rule now has 9 e
 
 - A tenth example in which one test hands a value to a later test, from a repository with an MIT or Apache-2.0 license.
 
+**Shipped:** 53d046e. davellanedam/node-express-mongodb-jwt-rest-api-skeleton (MIT) `test/cities.js`. The rule has 10 examples.
+
 ---
 
 ## Summary
 
 | ID | Title | Epic | Priority | Complete? |
 |----|-------|------|----------|-----------|
-| AIF-1 | Check the afters of the three clean rules against the whole config | E1 Cross-checked afters | P1 | No |
-| AIF-2 | Fix the fixed-sleep afters that break other rules | E1 Cross-checked afters | P2 | No |
-| AIF-3 | Fix the test-state afters that break other rules | E1 Cross-checked afters | P2 | No |
-| AIF-4 | Fix the assertion afters that break other rules | E1 Cross-checked afters | P2 | No |
-| AIF-5 | Fix the async-assertion afters that break other rules | E1 Cross-checked afters | P2 | No |
-| AIF-6 | Fix the control-flow afters that break other rules | E1 Cross-checked afters | P2 | No |
-| AIF-7 | Fix the uncontrolled-input afters that break other rules | E1 Cross-checked afters | P2 | No |
-| AIF-8 | Fix the expected-value afters that break other rules | E1 Cross-checked afters | P2 | No |
-| AIF-9 | Check the test-shape afters against the whole config | E1 Cross-checked afters | P2 | No |
-| AIF-10 | Check the cross-file afters with their fixture neighbors | E1 Cross-checked afters | P2 | No |
-| AIF-11 | Require a case module for every rule | E1 Cross-checked afters | P2 | No |
-| AIF-12 | Find a tenth real example for no-focused-test | E1 Cross-checked afters | P3 | No |
-| AIF-13 | Find a tenth real example for no-shared-state | E1 Cross-checked afters | P3 | No |
+| AIF-1 | Check the afters of the three clean rules against the whole config | E1 Cross-checked afters | P1 | Yes |
+| AIF-2 | Fix the fixed-sleep afters that break other rules | E1 Cross-checked afters | P2 | Yes |
+| AIF-3 | Fix the test-state afters that break other rules | E1 Cross-checked afters | P2 | Yes |
+| AIF-4 | Fix the assertion afters that break other rules | E1 Cross-checked afters | P2 | Yes |
+| AIF-5 | Fix the async-assertion afters that break other rules | E1 Cross-checked afters | P2 | Yes |
+| AIF-6 | Fix the control-flow afters that break other rules | E1 Cross-checked afters | P2 | Yes |
+| AIF-7 | Fix the uncontrolled-input afters that break other rules | E1 Cross-checked afters | P2 | Yes |
+| AIF-8 | Fix the expected-value afters that break other rules | E1 Cross-checked afters | P2 | Yes |
+| AIF-9 | Check the test-shape afters against the whole config | E1 Cross-checked afters | P2 | Yes |
+| AIF-10 | Check the cross-file afters with their fixture neighbors | E1 Cross-checked afters | P2 | Yes |
+| AIF-11 | Require a case module for every rule | E1 Cross-checked afters | P2 | Yes |
+| AIF-12 | Find a tenth real example for no-focused-test | E1 Cross-checked afters | P3 | Yes |
+| AIF-13 | Find a tenth real example for no-shared-state | E1 Cross-checked afters | P3 | Yes |
