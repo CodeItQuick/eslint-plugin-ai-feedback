@@ -1,4 +1,4 @@
-import { oneTimeRead } from '../lib/reads.js';
+import { isRetryBlock, oneTimeRead } from '../lib/reads.js';
 import { enclosingTest, isExpectCall, isPlaywright } from '../lib/tests.js';
 
 export default {
@@ -17,7 +17,10 @@ export default {
             CallExpression(node) {
                 const method = isExpectCall(node) && oneTimeRead(node.arguments[0]);
                 const isReported = method && enclosingTest(context, node);
-                if (isReported) context.report({ node, messageId: 'unretried', data: { method } });
+                if (!isReported) return;
+                // A read inside `expect(async () => …).toPass()` is retried.
+                const ancestors = context.sourceCode.getAncestors(node);
+                if (!ancestors.some(isRetryBlock)) context.report({ node, messageId: 'unretried', data: { method } });
             },
         };
     },

@@ -183,6 +183,7 @@ const valid = [
     ...cases.map(afterCase),
     PW + 'test("x", async ({ page }) => { await expect(page.getByText("a")).toBeVisible(); });',
     'it("x", async () => { expect(await box.isVisible()).toBe(true); });',
+    PW + 'test("x", async ({ page }) => { await expect(async () => { expect(await page.title()).toBe("A"); }).toPass(); });',
 ];
 
 const invalid = [

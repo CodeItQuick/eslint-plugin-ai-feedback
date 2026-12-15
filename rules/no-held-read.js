@@ -1,5 +1,5 @@
-import { oneTimeRead } from '../lib/reads.js';
-import { enclosingTest, isChainLink, isExpectCall, isFunction, isPlaywright, leftmostName } from '../lib/tests.js';
+import { isRetryBlock, oneTimeRead } from '../lib/reads.js';
+import { enclosingTest, isChainLink, isExpectCall, isPlaywright, leftmostName } from '../lib/tests.js';
 
 /** The `expect(…)` call at the start of an awaited chain such as `await expect(x).toBeVisible()`, or null. */
 function awaitedExpect(node) {
@@ -10,9 +10,6 @@ function awaitedExpect(node) {
     }
     return null;
 }
-
-/** `expect(async () => …)`, whose block `toPass()` retries. */
-const isRetryBlock = node => isExpectCall(node) && isFunction(node.arguments[0]) && node.arguments[0].async;
 
 export default {
     meta: {

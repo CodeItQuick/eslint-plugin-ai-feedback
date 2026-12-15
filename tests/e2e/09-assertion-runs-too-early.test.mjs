@@ -389,8 +389,7 @@ describe('9. An assertion that runs too early', () => {
                 });
             `;
             const finding = `spec.test.ts:5: ${UNAWAITED}`;
-            const finding2 = `spec.test.ts:6: ${oneTimeRead('textContent')}`;
-            const expected = fails(1, { unawaited: [finding], unretried: [finding2] });
+            const expected = fails(1, { unawaited: [finding] });
             return { files, expected };
         });
 
