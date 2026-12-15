@@ -47,6 +47,10 @@ describe('8. State shared between tests', () => {
                         total = add(0, 1);
                         expect(total).toBe(1);
                     });
+
+                    it('keeps the total', () => {
+                        expect(total).toBe(1);
+                    });
                 });
             `;
             const finding = `spec.test.ts:2: ${shared('total')}`;
