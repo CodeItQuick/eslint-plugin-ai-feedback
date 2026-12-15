@@ -66,6 +66,8 @@ The `writing-tests` rules, plus these info rules as warnings:
 Reports dense code in any source file. Each rule is `warn`.
 Each rule ID has the `readability/` prefix, for example `ai-feedback/readability/max-expression-depth`. The config has no `files` glob, so it applies to every file that your config lints.
 
+The config also turns on ESLint's core rule [`curly`](https://eslint.org/docs/latest/rules/curly) with `"all"`. It asks for braces around the body of every `if`, `else`, `for`, `while` and `do`, and `eslint --fix` adds them.
+
 ```js
 export default [aiFeedback.configs.readability];
 ```
