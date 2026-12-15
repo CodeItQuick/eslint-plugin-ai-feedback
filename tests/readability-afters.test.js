@@ -1,7 +1,7 @@
 import { it } from 'node:test';
 import assert from 'node:assert/strict';
 import plugin from '../index.js';
-import { checkAfters, shortId } from './support/afters.js';
+import { checkAfters, isPluginId, shortId } from './support/afters.js';
 import { cases as depthCases } from './cases/max-expression-depth.js';
 import { cases as nameCases } from './cases/name-before-use.js';
 import { cases as chainCases } from './cases/no-chained-array-method.js';
@@ -15,9 +15,10 @@ const CASES_BY_RULE = {
 
 const { rules } = plugin.configs.readability;
 
-it('reads the cases of every rule in the readability config', () => {
+it('reads the cases of every plugin rule in the readability config', () => {
     const ids = Object.keys(rules);
-    const shortIds = ids.map(shortId);
+    const pluginIds = ids.filter(isPluginId);
+    const shortIds = pluginIds.map(shortId);
     const configured = new Set(shortIds);
     const ruleNames = Object.keys(CASES_BY_RULE);
     const covered = new Set(ruleNames);

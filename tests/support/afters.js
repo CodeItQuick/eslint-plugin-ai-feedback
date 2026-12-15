@@ -89,6 +89,9 @@ function assertPasses(name, example, rules) {
 /** A rule ID without the plugin prefix and its config folder: `name-before-use`. */
 export const shortId = id => id.replace(/^ai-feedback\/[\w-]+\//, '');
 
+/** True for a rule of this plugin, false for a core ESLint rule such as `curly`, which has no case module. */
+export const isPluginId = id => id.startsWith('ai-feedback/');
+
 /** Runs one test for each `after` in `casesByRule`, linted with every rule of `rules`. */
 export function checkAfters(configName, rules, casesByRule) {
     const ruleCases = Object.entries(casesByRule);

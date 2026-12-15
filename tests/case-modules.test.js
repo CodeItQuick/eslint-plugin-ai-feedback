@@ -2,6 +2,7 @@ import { it } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import plugin from '../index.js';
+import { isPluginId } from './support/afters.js';
 
 /*
  * The afters checks read the rules of their configs. This test reads the rules of the plugin, so a rule that is in no
@@ -17,10 +18,11 @@ const here = import.meta.url;
 /** `readability/name-before-use` for the config ID `ai-feedback/readability/name-before-use`. */
 const pluginId = configId => configId.replace(PREFIX, '');
 
-/** The rule IDs of a config, in the form of `plugin.rules`. */
+/** The plugin rule IDs of a config, in the form of `plugin.rules`. */
 function idsOf(config) {
     const configIds = Object.keys(config.rules);
-    const pluginIds = configIds.map(pluginId);
+    const ownIds = configIds.filter(isPluginId);
+    const pluginIds = ownIds.map(pluginId);
     return pluginIds;
 }
 
