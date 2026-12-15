@@ -14,6 +14,7 @@ import { cases as noFixedSleepCases } from './cases/no-fixed-sleep.js';
 import { cases as noFixedSleepInHelperCases } from './cases/no-fixed-sleep-in-helper.js';
 import { cases as noFoldedComparisonCases } from './cases/no-folded-comparison.js';
 import { cases as heldReadCases } from './cases/no-held-read.js';
+import { cases as noImportedExpectedValueCases } from './cases/no-imported-expected-value.js';
 import { cases as namedValueCases } from './cases/no-named-expected-value.js';
 import { cases as noNetworkInTestCases } from './cases/no-network-in-test.js';
 import { cases as noOneTimeReadAssertionCases } from './cases/no-one-time-read-assertion.js';
@@ -42,6 +43,7 @@ const CASES_BY_RULE = {
     'no-fixed-sleep-in-helper': noFixedSleepInHelperCases,
     'no-folded-comparison': noFoldedComparisonCases,
     'no-held-read': heldReadCases,
+    'no-imported-expected-value': noImportedExpectedValueCases,
     'no-named-expected-value': namedValueCases,
     'no-network-in-test': noNetworkInTestCases,
     'no-one-time-read-assertion': noOneTimeReadAssertionCases,
