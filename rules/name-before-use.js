@@ -49,6 +49,26 @@ function makesCall(node) {
     return isFound;
 }
 
+/** True if `node` is the only statement of an arrow body, such as `row => { return format(row); }`. */
+function isOnlyArrowReturn(node) {
+    const block = node.parent;
+    const isOnly = block.type === 'BlockStatement' && block.body.length === 1;
+    return isOnly && block.parent.type === 'ArrowFunctionExpression';
+}
+
+/**
+ * The value that an arrow returns: its expression body, or the argument of a block body that is one `return`.
+ * Thus `row => { return format(row); }` is judged like `row => format(row)`. It is null for any other block body.
+ */
+function returnedValue(node) {
+    if (node.body.type !== 'BlockStatement') {
+        return node.body;
+    }
+    const statements = node.body.body;
+    const isOneReturn = statements.length === 1 && statements[0].type === 'ReturnStatement';
+    return isOneReturn ? statements[0].argument : null;
+}
+
 /** True if each argument is the identifier parameter at the same place, and there are no others. */
 function isSameNames(parameters, callArguments) {
     if (parameters.length !== callArguments.length) {
@@ -79,16 +99,17 @@ function isPassThrough(node, value) {
 }
 
 /**
- * A callback that makes no call in an expression body, such as `row => row.id`, or a pass-through callback.
- * A block body is already split into statements, so a callback with one is plain too.
+ * A callback that makes no call in the value that it returns, such as `row => row.id`, or a pass-through callback.
+ * A block body with more than one statement is already split into statements, so it is plain too.
+ * A `function` callback always has a block body, so it is plain.
  */
 function isPlainFunction(node) {
-    const isBlock = node.body.type === 'BlockStatement';
-    const isPlain = isBlock || !makesCall(node.body) || isPassThrough(node, node.body);
+    const value = node.type === 'ArrowFunctionExpression' ? returnedValue(node) : null;
+    const isPlain = !value || !makesCall(value) || isPassThrough(node, value);
     return isPlain;
 }
 
-/** An arrow function whose expression body makes a call, and is no pass-through, such as `name => hasClass(tag, name)`. */
+/** An arrow function whose returned value makes a call, and is no pass-through, such as `name => hasClass(tag, name)`. */
 const isCallingArrow = node => node.type === 'ArrowFunctionExpression' && !isPlainFunction(node);
 
 /**
@@ -162,7 +183,7 @@ export default {
                 + 'Put it in a const with a name before this statement. Then pass that const.',
             receiver: '`{{method}}` is called on `{{text}}`, which is computed inline. '
                 + 'Put it in a const with a name. Then call `{{method}}` on that const.',
-            callback: 'The callback `{{text}}` makes a call in its expression body. '
+            callback: 'The callback `{{text}}` makes a call in the value that it returns. '
                 + 'Put the callback in a const with a name before this statement. Then pass that const.',
             returned: 'The return value `{{text}}` makes a call inline. '
                 + 'Put the call in a const with a name. Then return that const, or an expression of names.',
@@ -254,7 +275,8 @@ export default {
             NewExpression: checkArguments,
             ReturnStatement(node) {
                 // `return a === b || isNodeCall` passes: it combines names and makes no call.
-                const isPlain = !node.argument || isValue(node.argument) || !makesCall(node.argument);
+                // The only `return` of an arrow is judged with the arrow, like an expression body.
+                const isPlain = !node.argument || isValue(node.argument) || !makesCall(node.argument) || isOnlyArrowReturn(node);
                 if (isPlain) {
                     return;
                 }

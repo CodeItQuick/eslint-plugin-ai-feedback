@@ -13,8 +13,11 @@ const valid = [
     'rows.forEach(row => { save(row); });',
     // A pass-through callback: a call on a name that gets the parameters of the arrow, in order.
     'const bank = stems.map(stem => raw(stem));',
+    'const bossReady = closeLessons.filter(shipped => { return canHoldBossFight(shipped); });',
     'const known = ids.filter(id => seen.has(id));',
     'const sorted = rows.toSorted((a, b) => compare(a, b));',
+    // The only `return` of an arrow is judged with the arrow, like an expression body.
+    'const isOpen = row => { return row.open && isToday(row.date); };',
     // A named callback, and a named return value.
     'function hasCoveredClass(tag, coveredClasses) {\n    const hasName = name => hasClass(tag, name);\n    const isCovered = coveredClasses.some(hasName);\n    return isCovered;\n}',
     // A return of nothing, of a name, of a literal of names, or of an expression that makes no call.
@@ -53,6 +56,8 @@ const invalid = [
     { code: 'const sorted = rows.toSorted((a, b) => compare(b, a));', errors: [{ messageId: 'callback' }] },
     { code: 'const lines = rows.map(row => formatter()(row));', errors: [{ messageId: 'callback' }] },
     { code: 'const tagged = questions.filter(q => set.has(q.tags[1]));', errors: [{ messageId: 'callback' }] },
+    // A block body that is one `return` is judged like the expression body.
+    { code: 'const tagged = questions.filter(q => { return set.has(q.tags[1]); });', errors: [{ messageId: 'callback' }] },
     { code: 'await new Promise(resolve => setTimeout(resolve, 10));', errors: [{ messageId: 'callback' }] },
     // A calling callback inside a literal makes the whole literal an inlined argument.
     { code: 'report({ node, fix: fixer => fixer.remove(node) });', errors: [{ messageId: 'argument' }] },

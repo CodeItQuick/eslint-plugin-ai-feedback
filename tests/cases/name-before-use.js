@@ -161,4 +161,16 @@ export const cases = [
             return definitions;
         }`,
     },
+    {
+        // The agents wrapped the expression body in a block to dodge the rule. The block is judged like the expression body.
+        source: 'trivia-dota-2 domain/tests/boss-fight.test.ts:77, wrapped in a block',
+        errors: ['callback'],
+        before: `const gameLessons = allLessons.filter(shipped => {
+            return pickedGames(shipped).length > 0;
+        });`,
+        after: `const gameLessons = allLessons.filter(shipped => {
+            const games = pickedGames(shipped);
+            return games.length > 0;
+        });`,
+    },
 ];
