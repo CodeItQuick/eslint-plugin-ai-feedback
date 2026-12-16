@@ -173,4 +173,24 @@ export const cases = [
             return games.length > 0;
         });`,
     },
+    {
+        // `import.meta.glob(...)` is a name and stays as written: Vite rewrites it only in that form.
+        source: 'trivia-dota-2@f841e9e7~ frontend/test/quiz-registry/resolves-its-own-views.test.ts:9, type arguments removed',
+        errors: ['receiver'],
+        before: `const definitions = import.meta.glob('../../src/quizzes/*/*.definition.ts', { eager: true });
+        const folderEntries = Object.entries(definitions).map(([path, module]) => {
+            const { id } = Object.values(module)[0];
+            const lastSlash = path.lastIndexOf('/');
+            const folder = path.slice(0, lastSlash);
+            return [id, folder];
+        });`,
+        after: `const definitions = import.meta.glob('../../src/quizzes/*/*.definition.ts', { eager: true });
+        const definitionEntries = Object.entries(definitions);
+        const folderEntries = definitionEntries.map(([path, module]) => {
+            const { id } = Object.values(module)[0];
+            const lastSlash = path.lastIndexOf('/');
+            const folder = path.slice(0, lastSlash);
+            return [id, folder];
+        });`,
+    },
 ];
