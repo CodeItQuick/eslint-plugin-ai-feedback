@@ -49,13 +49,46 @@ function makesCall(node) {
     return isFound;
 }
 
+/** True if each argument is the identifier parameter at the same place, and there are no others. */
+function isSameNames(parameters, callArguments) {
+    if (parameters.length !== callArguments.length) {
+        return false;
+    }
+    const indexed = parameters.entries();
+    for (const [index, parameter] of indexed) {
+        const argument = callArguments[index];
+        const isSame = parameter.type === 'Identifier' && argument.type === 'Identifier' && parameter.name === argument.name;
+        if (!isSame) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /**
- * A callback that makes no call in an expression body, such as `row => row.id`.
+ * A call on a name that gets the parameters of the arrow, in order, such as `stem => raw(stem)` or `tag => tags.has(tag)`.
+ * The other form, `stems.map(raw)`, fails `unicorn/no-array-callback-reference`, and `tags.has` loses its `this`.
+ */
+function isPassThrough(node, value) {
+    const call = unwrap(value);
+    if (call.type !== 'CallExpression') {
+        return false;
+    }
+    const isPassed = isName(call.callee) && isSameNames(node.params, call.arguments);
+    return isPassed;
+}
+
+/**
+ * A callback that makes no call in an expression body, such as `row => row.id`, or a pass-through callback.
  * A block body is already split into statements, so a callback with one is plain too.
  */
-const isPlainFunction = node => node.body.type === 'BlockStatement' || !makesCall(node.body);
+function isPlainFunction(node) {
+    const isBlock = node.body.type === 'BlockStatement';
+    const isPlain = isBlock || !makesCall(node.body) || isPassThrough(node, node.body);
+    return isPlain;
+}
 
-/** An arrow function whose expression body makes a call, such as `name => hasClass(tag, name)`. */
+/** An arrow function whose expression body makes a call, and is no pass-through, such as `name => hasClass(tag, name)`. */
 const isCallingArrow = node => node.type === 'ArrowFunctionExpression' && !isPlainFunction(node);
 
 /**

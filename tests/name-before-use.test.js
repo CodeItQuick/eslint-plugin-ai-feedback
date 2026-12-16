@@ -11,6 +11,10 @@ const valid = [
     'const ids = rows.map(row => row.id);',
     'const doubled = values.map(value => value * 2);',
     'rows.forEach(row => { save(row); });',
+    // A pass-through callback: a call on a name that gets the parameters of the arrow, in order.
+    'const bank = stems.map(stem => raw(stem));',
+    'const known = ids.filter(id => seen.has(id));',
+    'const sorted = rows.toSorted((a, b) => compare(a, b));',
     // A named callback, and a named return value.
     'function hasCoveredClass(tag, coveredClasses) {\n    const hasName = name => hasClass(tag, name);\n    const isCovered = coveredClasses.some(hasName);\n    return isCovered;\n}',
     // A return of nothing, of a name, of a literal of names, or of an expression that makes no call.
@@ -44,7 +48,11 @@ const invalid = [
         ],
     },
     { code: 'function total(items) { return sum(items) + 1; }', errors: [{ messageId: 'returned', data: { text: 'sum(items) + 1' } }] },
-    { code: 'const lines = rows.map(row => format(row));', errors: [{ messageId: 'callback', data: { text: 'row => format(row)' } }] },
+    { code: 'const lines = rows.map(row => format(row, locale));', errors: [{ messageId: 'callback', data: { text: 'row => format(row, locale)' } }] },
+    // Not a pass-through: the arguments are not the parameters in order, or the callee is computed.
+    { code: 'const sorted = rows.toSorted((a, b) => compare(b, a));', errors: [{ messageId: 'callback' }] },
+    { code: 'const lines = rows.map(row => formatter()(row));', errors: [{ messageId: 'callback' }] },
+    { code: 'const tagged = questions.filter(q => set.has(q.tags[1]));', errors: [{ messageId: 'callback' }] },
     { code: 'await new Promise(resolve => setTimeout(resolve, 10));', errors: [{ messageId: 'callback' }] },
     // A calling callback inside a literal makes the whole literal an inlined argument.
     { code: 'report({ node, fix: fixer => fixer.remove(node) });', errors: [{ messageId: 'argument' }] },
