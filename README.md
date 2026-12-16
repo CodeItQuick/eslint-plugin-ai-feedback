@@ -98,6 +98,7 @@ Some forms are exempt:
 - A pass-through callback is a value. It calls a name, or a method on a name, with the parameters of the arrow in order. Thus `stems.map(stem => raw(stem))` and `ids.filter(id => seen.has(id))` pass. The other form, `stems.map(raw)`, fails `unicorn/no-array-callback-reference`.
 - An arrow block body that is one `return` is judged like an expression body. Thus `q => { return set.has(q.tags[1]); }` fails like `q => set.has(q.tags[1])`. A block body with more statements passes, so a `const` with a name before the `return` is the fix.
 - A concise arrow body is not a `return` statement, and the only `return` of an arrow body is not one either. Thus `const isOpen = row => row.open && isToday(row.date)` passes.
+- `import.meta` and `new.target` are names. Thus `import.meta.glob('./views/*.vue')` passes. Vite rewrites the call only when it is written literally, so a `const` for `import.meta` breaks it.
 - The chain after `expect(x)` is the assertion. Thus `expect(actual).not.toBe(3)` passes.
 
 The rule also reports each chain that `no-chained-array-method` reports, because the receiver of the second call is a call.
