@@ -94,8 +94,10 @@ Reports a value that the code computes inline in the place where it consumes the
 
 Some forms are exempt:
 
-- A callback is a value if its expression body makes no call, or if it has a block body. Thus `rows.map(row => row.id)` passes, and `names.some(name => hasClass(tag, name))` fails. The message tells the agent to put the callback in a `const` with a name.
-- A concise arrow body is not a `return` statement. Thus `const isOpen = row => row.open && isToday(row.date)` passes.
+- A callback is a value if the value that it returns makes no call. Thus `rows.map(row => row.id)` passes, and `names.some(name => hasClass(tag, name))` fails. The message tells the agent to put the callback in a `const` with a name.
+- A pass-through callback is a value. It calls a name, or a method on a name, with the parameters of the arrow in order. Thus `stems.map(stem => raw(stem))` and `ids.filter(id => seen.has(id))` pass. The other form, `stems.map(raw)`, fails `unicorn/no-array-callback-reference`.
+- An arrow block body that is one `return` is judged like an expression body. Thus `q => { return set.has(q.tags[1]); }` fails like `q => set.has(q.tags[1])`. A block body with more statements passes, so a `const` with a name before the `return` is the fix.
+- A concise arrow body is not a `return` statement, and the only `return` of an arrow body is not one either. Thus `const isOpen = row => row.open && isToday(row.date)` passes.
 - The chain after `expect(x)` is the assertion. Thus `expect(actual).not.toBe(3)` passes.
 
 The rule also reports each chain that `no-chained-array-method` reports, because the receiver of the second call is a call.
