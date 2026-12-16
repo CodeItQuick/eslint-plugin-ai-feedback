@@ -6,7 +6,8 @@ const MAX_CONDITION_OPERATIONS = 1;
 
 /** A type wrapper or an optional chain does not change what the value is. */
 const WRAPPERS = new Set(['ChainExpression', 'TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion']);
-const NAMES = new Set(['Identifier', 'ThisExpression', 'Super']);
+/** `import.meta` and `new.target` are fixed bindings. Vite reads `import.meta.glob(...)` only as written. */
+const NAMES = new Set(['Identifier', 'ThisExpression', 'Super', 'MetaProperty']);
 const FUNCTIONS = new Set(['ArrowFunctionExpression', 'FunctionExpression']);
 /** `-1`, `!done` and `...rest` are values if what they hold is one. */
 const VALUE_WRAPPERS = new Set(['UnaryExpression', 'SpreadElement']);

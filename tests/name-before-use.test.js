@@ -31,6 +31,8 @@ const valid = [
     // A method on a name, or on a member chain of names.
     'const scope = context.sourceCode.getScope(node);',
     'items[0].run();',
+    // `import.meta` is a name: Vite rewrites `import.meta.glob(...)` only when it is written literally.
+    "const views = import.meta.glob('./views/*.vue', { eager: true });",
     // The chain after expect(x) is the assertion, not an inlined receiver.
     'const actual = total(cart);\nexpect(actual).not.toBe(3);',
     // A loop over a name or a member.
